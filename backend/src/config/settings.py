@@ -66,8 +66,16 @@ MOMENT_TIMESTAMPS = [
     "0:06",
     "0:11.5",
 ]  # Example moments in format a coach would write them down (minutes:seconds). These will be converted to seconds in the code.
-MOMENT_SECONDS_BEFORE = 2.0  # Seconds before the moment to include in analysis
-MOMENT_SECONDS_AFTER = 0.5  # Seconds after the moment to include in analysis (mostly extra observations for team vote)
+MOMENT_CLIP_SECONDS_BEFORE = 30.0  # Seconds before the timestamp to include in the clip
+MOMENT_CLIP_SECONDS_AFTER = 30.0  # Seconds after the timestamp to include in the clip
+MOMENT_WARMUP_SECONDS = (
+    2.0  # Seconds before the clip to start analysis for tracking and movement
+)
+MOMENT_CLIP_TRAILS = (
+    False  # Whether to include trails in the exported clip (for debugging)
+)
+MOMENT_CLIP_CODEC = "mp4v"  # Codec for the exported clip
+
 MOMENT_MOVEMENT_SECONDS = (
     0.5  # Seconds to look back for movement estimation (for player movement arrows)
 )
