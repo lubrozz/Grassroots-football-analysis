@@ -1,3 +1,5 @@
+import time
+
 import cv2
 from src.analytics.moment_analyzer import MomentAnalyzer
 from src.api.serialization import save_clip_data, save_moment
@@ -37,9 +39,11 @@ def main() -> None:
     try:
         for timestamp in settings.MOMENT_TIMESTAMPS:
             time_seconds = parse_timestamp(timestamp)
+            start_time = time.perf_counter()
             analysis = analyzer.analyse(
                 loader, Moment(time_seconds=time_seconds, label=timestamp)
             )
+            analysis_seconds = time.perf_counter() - start_time
 
             # Thumbnail: key frame PNG + snapshot JSON
             json_path = save_moment(analysis.snapshot, analysis.key_frame, output_dir)
@@ -59,9 +63,16 @@ def main() -> None:
             )
             clip_json_path = save_clip_data(analysis.clip, output_dir)
 
+            frames_analysed = (
+                analysis.clip.end_frame_index - analysis.clip.start_frame_index + 1
+            )
             print(
                 f"{timestamp}: {len(analysis.snapshot.players)} players at the key frame, "
                 f"{len(analysis.clip.frames)} clip frames -> {clip_path.name}, {clip_json_path.name}"
+            )
+            print(
+                f"Analysis time: {analysis_seconds:.2f} seconds"
+                f"({analysis_seconds / frames_analysed:.3f} seconds per frame)"
             )
 
     except Exception as e:
