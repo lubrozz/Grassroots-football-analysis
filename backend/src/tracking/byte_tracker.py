@@ -60,6 +60,9 @@ class ByteTracker:
         )  # Transform to reference coordinates
 
         tracked_detections = self._tracker.update_with_detections(sv_detections)
+        if len(tracked_detections) == 0:
+            return []  # No confirmed tracks yet, the empty result has no "frame_xyxy"
+
         tracked_detections.xyxy = tracked_detections.data[
             "frame_xyxy"
         ]  # Restore original frame coordinates
