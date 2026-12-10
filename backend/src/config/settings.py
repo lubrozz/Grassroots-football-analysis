@@ -53,7 +53,7 @@ DISPLAY_MAX_WIDTH = 1920
 DISPLAY_MAX_HEIGHT = 1080
 DISPLAY_RESIZABLE = True
 
-INPUT_VIDEO = INPUT_DIR / "u16-women-goal.mp4"
+INPUT_VIDEO = INPUT_DIR / "u16-boys-full-match.mp4"
 OUTPUT_VIDEO_SUFFIX = "_annotated_teamAssignmentTest"
 OUTPUT_VIDEO_CODEC = "mp4v"
 PROGRESS_LOG_EVERY_N_FRAMES = 100
@@ -63,8 +63,8 @@ PROGRESS_LOG_EVERY_N_FRAMES = 100
 # Moment analysis
 #
 MOMENT_TIMESTAMPS = [
-    "0:06",
-    "0:11.5",
+    "28:18",
+    "1:24:59",
 ]  # Example moments in format a coach would write them down (minutes:seconds). These will be converted to seconds in the code.
 MOMENT_CLIP_SECONDS_BEFORE = 30.0  # Seconds before the timestamp to include in the clip
 MOMENT_CLIP_SECONDS_AFTER = 30.0  # Seconds after the timestamp to include in the clip
