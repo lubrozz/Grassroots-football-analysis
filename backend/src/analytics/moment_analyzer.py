@@ -1,8 +1,17 @@
+from dataclasses import dataclass
+
 import numpy as np
+from src.analytics.moment_window import MomentWindow, compute_moment_window
 from src.analytics.movement import build_trail, foot_position, velocity_from_trail
 from src.analytics.team_classifier import TeamClassifier
 from src.core.detection_class import DetectionClass
-from src.core.moment import Moment, MomentSnapshot, PlayerSnapshot
+from src.core.moment import (
+    ClipFrame,
+    Moment,
+    MomentClip,
+    MomentSnapshot,
+    PlayerSnapshot,
+)
 from src.core.video_track import Track
 from src.detection.yolo_detector import YoloDetector
 from src.tracking.byte_tracker import ByteTracker
@@ -10,39 +19,61 @@ from src.tracking.camera_motion import CameraMotionEstimator
 from src.video.loader import VideoLoader
 
 
+@dataclass(frozen=True)
+class MomentAnalysis:
+    """
+    The result of analyzing a moment, including the snapshot and the clip.
+
+    Attributes:
+        snapshot: MomentSnapshot - The key frame: the thumbnail the user sees first.
+        clip: MomentClip - All frames of the clip around the moment.
+        key_frame: np.ndarray - The key frame of the moment, used for debugging and visualization.
+    """
+
+    snapshot: MomentSnapshot
+    clip: MomentClip
+    key_frame: np.ndarray
+
+
 class MomentAnalyzer:
     def __init__(
         self,
         detector: YoloDetector,
-        seconds_before: float = 2.0,
-        seconds_after: float = 0.5,
+        clip_seconds_before: float = 30.0,
+        clip_seconds_after: float = 30.0,
+        warmup_seconds: float = 2.0,
         movement_seconds: float = 0.5,
         max_step_heights: float = 0.25,
+        include_clip_trails: bool = False,
     ):
         self._detector = detector
-        self._seconds_before = seconds_before
-        self._seconds_after = seconds_after
+        self._clip_seconds_before = clip_seconds_before
+        self._clip_seconds_after = clip_seconds_after
+        self._warmup_seconds = warmup_seconds
         self._movement_seconds = movement_seconds
         self._max_step_heights = max_step_heights
+        self._include_clip_trails = include_clip_trails
 
-    def analyse(
-        self, loader: VideoLoader, moment: Moment
-    ) -> tuple[MomentSnapshot, np.ndarray]:
+    def analyse(self, loader: VideoLoader, moment: Moment) -> MomentAnalysis:
         """
-        Analyzes a moment in the video and returns a snapshot of the moment along with the camera motion matrix.
+        Analyse the clip around a moment: detection, tracking, and team assignment on the analysis window, the players and movement for every clip frame.
 
         Args:
             loader (VideoLoader): The video loader instance.
             moment (Moment): The moment to analyze.
 
         Returns:
-            tuple[MomentSnapshot, np.ndarray]: A tuple containing the MomentSnapshot and the camera motion matrix.
+            MomentAnalysis: The result of the moment analysis.
         """
         fps = loader.metadata.fps
-        last_index = loader.metadata.frame_count - 1
-        key_index = min(int(round(moment.time_seconds * fps)), last_index)
-        start_index = max(0, key_index - int(self._seconds_before * fps))
-        end_index = min(last_index, key_index + int(self._seconds_after * fps))
+        window = compute_moment_window(
+            moment.time_seconds,
+            fps,
+            loader.metadata.frame_count,
+            self._clip_seconds_before,
+            self._clip_seconds_after,
+            self._warmup_seconds,
+        )
 
         # Fresh state per moment, so one moment never influences another
         tracker = ByteTracker(frame_rate=fps)
@@ -53,8 +84,8 @@ class MomentAnalyzer:
         camera_transforms: dict[int, np.ndarray] = {}
         key_frame: np.ndarray | None = None
 
-        loader.seek(start_index)
-        for frame_index in range(start_index, end_index + 1):
+        loader.seek(window.analysis_start)
+        for frame_index in range(window.analysis_start, window.clip_end + 1):
             frame = loader.read()
             if frame is None:
                 break  # End of video
@@ -71,30 +102,57 @@ class MomentAnalyzer:
             camera_transforms[frame_index] = tracker.camera_transform
             team_classifier.add_observations(frame, players)
 
-            if frame_index == key_index:
+            if frame_index == window.key_index:
                 key_frame = frame.copy()
 
         if key_frame is None:
             raise ValueError(
-                f"Could not read the key frame at {moment.time_seconds:.2f} seconds (frame index {key_index})."
+                f"Could not read the key frame at {moment.time_seconds:.2f} seconds. (frame index {window.key_index})."
             )
 
         team_classifier.fit()
         teams = team_classifier.assign_teams()
-        players = [
-            self._snapshot_player(
-                track, key_index, tracks_by_frame, camera_transforms, teams, fps
-            )
-            for track in tracks_by_frame[key_index].values()
-        ]
+
+        def players_at(frame_index: int, include_trail: bool) -> list[PlayerSnapshot]:
+            return [
+                self._snapshot_player(
+                    track,
+                    frame_index,
+                    tracks_by_frame,
+                    camera_transforms,
+                    teams,
+                    fps,
+                    include_trail,
+                )
+                for track in tracks_by_frame[frame_index].values()
+            ]
+
         snapshot = MomentSnapshot(
             moment=moment,
-            frame_index=key_index,
+            frame_index=window.key_index,
             frame_width=loader.metadata.width,
             frame_height=loader.metadata.height,
-            players=players,
+            players=players_at(window.key_index, include_trail=True),
         )
-        return snapshot, key_frame
+        clip = MomentClip(
+            moment=moment,
+            fps=fps,
+            frame_width=loader.metadata.width,
+            frame_height=loader.metadata.height,
+            key_frame_index=window.key_index,
+            start_frame_index=window.clip_start,
+            end_frame_index=self._last_read_frame(window, tracks_by_frame),
+            frames=[
+                ClipFrame(
+                    frame_index=frame_index,
+                    players=players_at(frame_index, self._include_clip_trails),
+                )
+                for frame_index in range(window.clip_start, window.clip_end + 1)
+                if frame_index in tracks_by_frame
+            ],
+        )
+
+        return MomentAnalysis(snapshot=snapshot, clip=clip, key_frame=key_frame)
 
     # Private helpers
     def _snapshot_player(
@@ -105,6 +163,7 @@ class MomentAnalyzer:
         camera_transforms: dict[int, np.ndarray],
         teams: dict[int, int],
         fps: float,
+        include_trail: bool = True,
     ) -> PlayerSnapshot:
         """Creates a PlayerSnapshot for a given track at the key frame index.
 
@@ -139,5 +198,18 @@ class MomentAnalyzer:
             bounding_box=track.bounding_box,
             foot_position=foot_position(track),
             movement=movement,
-            trail=[(float(point[0]), float(point[1])) for _, point in trail],
+            trail=[(float(point[0]), float(point[1])) for _, point in trail]
+            if include_trail
+            else [],
         )
+
+    def _last_read_frame(
+        self, window: MomentWindow, tracks_by_frame: dict[int, dict[int, Track]]
+    ) -> int:
+        """Returns the last frame index that was read and processed in the moment analysis.
+
+        args:
+            window (MomentWindow): The moment window being analyzed.
+            tracks_by_frame (dict[int, dict[int, Track]]): A dictionary mapping frame indices to track dictionaries.
+        """
+        return min(window.clip_end, max(tracks_by_frame))
