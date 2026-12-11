@@ -17,9 +17,7 @@ export default function App() {
   }
 
   if (view === "timestamps") {
-    return (
-      <Placeholder title="Analyse timestamps" onBack={() => setView("start")} />
-    );
+    return <AnalyseMomentsPage onStart={handleStart} />;
   }
   if (view === "processing") {
     return (
