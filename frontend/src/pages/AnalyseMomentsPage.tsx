@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import type { MomentInput } from "../types";
 import { parseTimestamp } from "../utils/time";
+import styles from "./AnalyseMomentsPage.module.css";
 
 interface AnalyseMomentsPageProps {
   onStart: (moments: MomentInput[]) => void;
@@ -46,7 +47,7 @@ export default function AnalyseMomentsPage({
       <section className="panel">
         <h1>Insert moment timestamps</h1>
 
-        <form className="moment-form" onSubmit={handleAdd}>
+        <form className={styles.momentForm} onSubmit={handleAdd}>
           <input
             aria-label="Timestamp"
             placeholder="HH:MM:SS"
@@ -61,16 +62,16 @@ export default function AnalyseMomentsPage({
           />
           <button type="submit">Add</button>
         </form>
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className={styles.formError}>{error}</p>}
 
         {moments.length === 0 ? (
-          <p className="empty-list">No moments added yet</p>
+          <p className={styles.emptyList}>No moments added yet</p>
         ) : (
-          <ul className="moment-list">
+          <ul className={styles.momentList}>
             {moments.map((moment) => (
               <li key={moment.id}>
-                <span className="moment-time">{moment.timestamp}</span>
-                <span className="moment-title">{moment.title}</span>
+                <span className={styles.momentTime}>{moment.timestamp}</span>
+                <span className={styles.momentTitle}>{moment.title}</span>
                 <button
                   type="button"
                   aria-label={`Remove ${moment.timestamp}`}
@@ -85,7 +86,7 @@ export default function AnalyseMomentsPage({
 
         <button
           type="button"
-          className="start-button"
+          className={styles.startButton}
           disabled={moments.length === 0}
           onClick={() => onStart(moments)}
         >

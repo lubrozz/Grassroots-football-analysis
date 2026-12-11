@@ -1,4 +1,5 @@
 import { formatDuration } from "../utils/time";
+import styles from "./ProcessingView.module.css";
 
 interface ProcessingViewProps {
   momentCount: number;
@@ -22,9 +23,9 @@ export default function ProcessingView({
         <progress
           value={progress ?? undefined}
           max={1}
-          className="progress-bar"
+          className={styles.progressBar}
         />
-        <p className="eta">
+        <p className={styles.eta}>
           {remainingSeconds === null
             ? "Estimating time..."
             : `Estimated time: ${formatDuration(remainingSeconds)}`}

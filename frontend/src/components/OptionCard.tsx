@@ -1,3 +1,5 @@
+import styles from "./OptionCard.module.css";
+
 interface OptionCardProps {
   title: string;
   description: string;
@@ -12,10 +14,10 @@ export default function OptionCard({
   onSelect,
 }: OptionCardProps) {
   return (
-    <button type="button" className="option-card" onClick={onSelect}>
+    <button type="button" className={styles.optionCard} onClick={onSelect}>
       <h2>{title}</h2>
-      <p className="option-description">{description}</p>
-      <p className="option-disclaimer">{disclaimer}</p>
+      <p className={styles.optionDescription}>{description}</p>
+      <p className={styles.optionDisclaimer}>{disclaimer}</p>
     </button>
   );
 }

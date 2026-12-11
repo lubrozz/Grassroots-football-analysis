@@ -1,0 +1,10 @@
+.progressBar {
+  width: 100%;
+  height: 1.25rem;
+}
+
+.eta {
+  text-align: right;
+  color: #666;
+  font-size: 0.9rem;
+}
