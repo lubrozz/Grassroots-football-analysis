@@ -53,3 +53,77 @@ main {
   font-size: 0.85rem;
   color: #666;
 }
+
+.panel {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+.panel h1 {
+  margin-top: 0;
+  font-size: 1.5rem;
+}
+
+.moment-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.moment-form input:first-child {
+  width: 7rem; /* Wide enough for HH:MM:SS */
+}
+
+.moment-form input:nth-child(2) {
+  flex-grow: 1; /* Title takes the remaining space */
+}
+
+.form-error {
+  color: crimson;
+  font-size: 0.9rem;
+}
+
+.empty-list {
+  color: #666;
+}
+
+.moment-list {
+  list-style: none;
+  padding: 0;
+}
+
+.moment-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.moment-time {
+  font-variant-numeric: tabular-nums; /* Digits line up in the list */
+  width: 5rem;
+}
+
+.moment-title {
+  flex-grow: 1;
+}
+
+.start-button {
+  display: block;
+  margin-left: auto; /* Right-aligned */
+  padding: 0.5rem 1.5rem;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 1.25rem;
+}
+
+.eta {
+  text-align: right;
+  color: #666;
+  font-size: 0.9rem;
+}

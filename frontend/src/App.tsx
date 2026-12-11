@@ -1,15 +1,33 @@
 import { useState } from "react";
 import StartPage from "./pages/StartPage";
 import "./App.css";
+import ProcessingView from "./components/ProcessingView";
+import AnalyseMomentsPage from "./pages/AnalyseMomentsPage";
+import type { MomentInput } from "./types";
 
-type View = "start" | "timestamps" | "watch";
+type View = "start" | "timestamps" | "processing" | "watch";
 
 export default function App() {
   const [view, setView] = useState<View>("start");
+  const [moments, setMoments] = useState<MomentInput[]>([]);
+
+  function handleStart(selected: MomentInput[]) {
+    setMoments(selected);
+    setView("processing");
+  }
 
   if (view === "timestamps") {
     return (
       <Placeholder title="Analyse timestamps" onBack={() => setView("start")} />
+    );
+  }
+  if (view === "processing") {
+    return (
+      <ProcessingView
+        momentCount={moments.length}
+        progress={null}
+        remainingSeconds={null}
+      />
     );
   }
   if (view === "watch") {
