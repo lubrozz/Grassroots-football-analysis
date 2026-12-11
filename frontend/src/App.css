@@ -1,0 +1,55 @@
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.start-page h1 {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.option-cards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(280px, 1fr)
+  ); /* Side by side, stacked on narrow screens */
+  gap: 1.5rem;
+}
+
+.option-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 1.5rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.option-card:hover,
+.option-card:focus-visible {
+  border-color: #2e8b57;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.option-card h2 {
+  margin: 0 0 0.5rem;
+  align-self: center;
+}
+
+.option-description {
+  flex-grow: 1; /* Pushes the disclaimer to the bottom of the card */
+}
+
+.option-disclaimer {
+  margin: 1rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #eee;
+  font-size: 0.85rem;
+  color: #666;
+}
