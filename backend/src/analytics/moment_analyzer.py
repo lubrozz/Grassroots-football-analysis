@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -54,7 +55,12 @@ class MomentAnalyzer:
         self._max_step_heights = max_step_heights
         self._include_clip_trails = include_clip_trails
 
-    def analyse(self, loader: VideoLoader, moment: Moment) -> MomentAnalysis:
+    def analyse(
+        self,
+        loader: VideoLoader,
+        moment: Moment,
+        on_frame_done: Callable[[], None] | None = None,
+    ) -> MomentAnalysis:
         """
         Analyse the clip around a moment: detection, tracking, and team assignment on the analysis window, the players and movement for every clip frame.
 
@@ -104,6 +110,9 @@ class MomentAnalyzer:
 
             if frame_index == window.key_index:
                 key_frame = frame.copy()
+
+            if on_frame_done is not None:
+                on_frame_done()  # Lets the caller track progress
 
         if key_frame is None:
             raise ValueError(
