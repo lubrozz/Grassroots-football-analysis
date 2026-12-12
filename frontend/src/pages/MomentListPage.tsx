@@ -5,7 +5,7 @@ import type { MomentSnapshot } from "../types";
 import styles from "./MomentListPage.module.css";
 
 interface MomentListPageProps {
-  onSelect: (frameIndex: number) => void;
+  onSelect: (snapshot: MomentSnapshot) => void;
   onAnalyseMore: () => void;
 }
 
@@ -43,7 +43,7 @@ export default function MomentListPage({
             <MomentCard
               key={snapshot.frame_index}
               snapshot={snapshot}
-              onSelect={() => onSelect(snapshot.frame_index)}
+              onSelect={() => onSelect(snapshot)}
             />
           ))}
         </div>

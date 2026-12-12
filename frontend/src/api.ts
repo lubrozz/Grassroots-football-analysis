@@ -48,3 +48,8 @@ export async function getMoments(): Promise<MomentSnapshot[]> {
 export function momentImageUrl(frameIndex: number): string {
     return `/api/moments/${frameIndex}/image`
 }
+
+/** URL of a moment's clip (H.264), for use in <video src>. */
+export function momentClipUrl(frameIndex: number): string {
+    return `/api/moments/${frameIndex}/clip`
+}

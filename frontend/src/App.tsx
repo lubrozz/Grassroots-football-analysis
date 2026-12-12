@@ -3,9 +3,10 @@ import "./App.css";
 import ProcessingView from "./components/ProcessingView";
 import AnalyseMomentsPage from "./pages/AnalyseMomentsPage";
 import MomentListPage from "./pages/MomentListPage";
-import type { MomentInput } from "./types";
+import type { MomentInput, MomentSnapshot } from "./types";
 import { useCallback, useState } from "react";
 import { startAnalysis } from "./api";
+import ClipPage from "./pages/ClipPage";
 
 type View =
   | "start"
@@ -19,7 +20,9 @@ export default function App() {
   const [view, setView] = useState<View>("start");
   const [moments, setMoments] = useState<MomentInput[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
-  const [selectedFrame, setSelectedFrame] = useState<number | null>(null);
+  const [selectedMoment, setSelectedMoment] = useState<MomentSnapshot | null>(
+    null,
+  );
 
   async function handleStart(selected: MomentInput[]) {
     const job = await startAnalysis(selected);
@@ -48,20 +51,17 @@ export default function App() {
   if (view === "moments") {
     return (
       <MomentListPage
-        onSelect={(frameIndex) => {
-          setSelectedFrame(frameIndex);
+        onSelect={(snapshot) => {
+          setSelectedMoment(snapshot);
           setView("clip");
         }}
         onAnalyseMore={() => setView("timestamps")}
       />
     );
   }
-  if (view === "clip" && selectedFrame !== null) {
+  if (view === "clip" && selectedMoment !== null) {
     return (
-      <Placeholder
-        title={`Clip of moment at frame ${selectedFrame}`}
-        onBack={() => setView("moments")}
-      />
+      <ClipPage snapshot={selectedMoment} onBack={() => setView("moments")} />
     );
   }
   if (view === "watch") {
