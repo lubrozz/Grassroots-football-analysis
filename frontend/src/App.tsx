@@ -1,30 +1,47 @@
-import { useState } from "react";
 import StartPage from "./pages/StartPage";
 import "./App.css";
 import ProcessingView from "./components/ProcessingView";
 import AnalyseMomentsPage from "./pages/AnalyseMomentsPage";
 import type { MomentInput } from "./types";
+import { useCallback, useState } from "react";
+import { startAnalysis } from "./api";
 
-type View = "start" | "timestamps" | "processing" | "watch";
+type View = "start" | "timestamps" | "processing" | "done" | "watch";
 
 export default function App() {
   const [view, setView] = useState<View>("start");
   const [moments, setMoments] = useState<MomentInput[]>([]);
+  const [jobId, setJobId] = useState<string | null>(null);
 
-  function handleStart(selected: MomentInput[]) {
+  async function handleStart(selected: MomentInput[]) {
+    const job = await startAnalysis(selected);
     setMoments(selected);
+    setJobId(job.id);
     setView("processing");
   }
+
+  // useCallback keeps the same function between renders, so ProcessingView's
+  // effect does not run again just because App re-rendered
+  const handleDone = useCallback(() => setView("done"), []);
 
   if (view === "timestamps") {
     return <AnalyseMomentsPage onStart={handleStart} />;
   }
-  if (view === "processing") {
+  if (view === "processing" && jobId !== null) {
     return (
       <ProcessingView
+        jobId={jobId}
         momentCount={moments.length}
-        progress={null}
-        remainingSeconds={null}
+        onDone={handleDone}
+        onBack={() => setView("timestamps")}
+      />
+    );
+  }
+  if (view === "done") {
+    return (
+      <Placeholder
+        title={`{$moments.length} moments analysed`}
+        onBack={() => setView("start")}
       />
     );
   }

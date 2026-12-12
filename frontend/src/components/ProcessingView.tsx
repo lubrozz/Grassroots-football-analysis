@@ -1,17 +1,44 @@
+import { useEffect } from "react";
+import { useAnalysisStatus } from "../hooks/useAnalysisStatus";
 import { formatDuration } from "../utils/time";
 import styles from "./ProcessingView.module.css";
 
 interface ProcessingViewProps {
+  jobId: string;
   momentCount: number;
-  progress: number | null; // 0 or 1, or null while unknown
-  remainingSeconds: number | null;
+  onDone: (frameIndices: number[]) => void;
+  onBack: () => void;
 }
 
 export default function ProcessingView({
+  jobId,
   momentCount,
-  progress,
-  remainingSeconds,
+  onDone,
+  onBack,
 }: ProcessingViewProps) {
+  const { status, error } = useAnalysisStatus(jobId);
+
+  useEffect(() => {
+    if (status?.status === "done") {
+      onDone(status.frame_indices);
+    }
+  }, [status, onDone]);
+
+  const failure = error ?? (status?.status === "failed" ? status.error : null);
+  if (failure) {
+    return (
+      <main>
+        <section className="panel">
+          <h1>Processing failed</h1>
+          <p className={styles.error}>{failure}</p>
+          <button type="button" onClick={onBack}>
+            Back
+          </button>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main>
       <section className="panel">
@@ -21,14 +48,14 @@ export default function ProcessingView({
           You can keep this page open while it runs.
         </p>
         <progress
-          value={progress ?? undefined}
+          value={status?.progress ?? undefined}
           max={1}
           className={styles.progressBar}
         />
         <p className={styles.eta}>
-          {remainingSeconds === null
+          {status?.remaining_seconds === null
             ? "Estimating time..."
-            : `Estimated time: ${formatDuration(remainingSeconds)}`}
+            : `Estimated time: ${formatDuration(status!.remaining_seconds)}`}
         </p>
       </section>
     </main>

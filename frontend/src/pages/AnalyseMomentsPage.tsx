@@ -4,7 +4,7 @@ import { parseTimestamp } from "../utils/time";
 import styles from "./AnalyseMomentsPage.module.css";
 
 interface AnalyseMomentsPageProps {
-  onStart: (moments: MomentInput[]) => void;
+  onStart: (moments: MomentInput[]) => Promise<void>;
 }
 
 export default function AnalyseMomentsPage({
@@ -14,6 +14,19 @@ export default function AnalyseMomentsPage({
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [moments, setMoments] = useState<MomentInput[]>([]);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  async function handleStart() {
+    setStarting(true);
+    setStartError(null);
+    try {
+      await onStart(moments);
+    } catch (err) {
+      setStartError(err instanceof Error ? err.message : String(err));
+      setStarting(false);
+    }
+  }
 
   function handleAdd(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault(); // form submit would otherwise reload the page
@@ -88,10 +101,11 @@ export default function AnalyseMomentsPage({
           type="button"
           className={styles.startButton}
           disabled={moments.length === 0}
-          onClick={() => onStart(moments)}
+          onClick={handleStart}
         >
-          Start
+          {starting ? "Starting..." : "Start"}
         </button>
+        {startError && <p className={styles.formError}>{startError}</p>}
       </section>
     </main>
   );
