@@ -1,14 +1,12 @@
 import time
 
-import cv2
 from src.analytics.moment_analyzer import MomentAnalyzer
-from src.api.serialization import save_clip_data, save_moment
+from src.analytics.moment_processing import process_moment
 from src.config import settings
 from src.core.moment import Moment
 from src.detection.yolo_detector import YoloDetector
 from src.utils.time_utils import parse_timestamp
 from src.video.annotator import FrameAnnotator
-from src.video.clip_exporter import export_clip
 from src.video.loader import VideoLoader
 
 """ Known limitations:
@@ -40,39 +38,26 @@ def main() -> None:
         for timestamp in settings.MOMENT_TIMESTAMPS:
             time_seconds = parse_timestamp(timestamp)
             start_time = time.perf_counter()
-            analysis = analyzer.analyse(
-                loader, Moment(time_seconds=time_seconds, label=timestamp)
-            )
-            analysis_seconds = time.perf_counter() - start_time
-
-            # Thumbnail: key frame PNG + snapshot JSON
-            json_path = save_moment(analysis.snapshot, analysis.key_frame, output_dir)
-            if settings.MOMENT_DEBUG_IMAGES:
-                debug_path = json_path.with_name(f"{json_path.stem}_debug.png")
-                cv2.imwrite(
-                    str(debug_path),
-                    annotator.draw_moment(analysis.key_frame, analysis.snapshot),
-                )
-
-            # Clip: video + clip JSON
-            clip_path = export_clip(
+            analysis = process_moment(
+                analyzer,
                 loader,
-                analysis.clip,
-                json_path.with_name(f"{json_path.stem}_clip.mp4"),
-                codec=settings.MOMENT_CLIP_CODEC,
+                Moment(time_seconds=time_seconds, label=timestamp),
+                output_dir,
+                clip_codec=settings.MOMENT_CLIP_CODEC,
+                annotator=annotator if settings.MOMENT_DEBUG_IMAGES else None,
             )
-            clip_json_path = save_clip_data(analysis.clip, output_dir)
+            elapsed_seconds = time.perf_counter() - start_time
 
             frames_analysed = (
                 analysis.clip.end_frame_index - analysis.clip.start_frame_index + 1
             )
             print(
                 f"{timestamp}: {len(analysis.snapshot.players)} players at the key frame, "
-                f"{len(analysis.clip.frames)} clip frames -> {clip_path.name}, {clip_json_path.name}"
+                f"{len(analysis.clip.frames)} clip frames"
             )
             print(
-                f"Analysis time: {analysis_seconds:.2f} seconds"
-                f"({analysis_seconds / frames_analysed:.3f} seconds per frame)"
+                f"Processing time: {elapsed_seconds:.2f} seconds"
+                f"({elapsed_seconds / frames_analysed:.3f} seconds per frame)"
             )
 
     except Exception as e:

@@ -1,15 +1,67 @@
-import { useState } from "react";
 import StartPage from "./pages/StartPage";
 import "./App.css";
+import ProcessingView from "./components/ProcessingView";
+import AnalyseMomentsPage from "./pages/AnalyseMomentsPage";
+import MomentListPage from "./pages/MomentListPage";
+import type { MomentInput, MomentSnapshot } from "./types";
+import { useCallback, useState } from "react";
+import { startAnalysis } from "./api";
+import ClipPage from "./pages/ClipPage";
 
-type View = "start" | "timestamps" | "watch";
+type View =
+  | "start"
+  | "timestamps"
+  | "processing"
+  | "moments"
+  | "clip"
+  | "watch";
 
 export default function App() {
   const [view, setView] = useState<View>("start");
+  const [moments, setMoments] = useState<MomentInput[]>([]);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [selectedMoment, setSelectedMoment] = useState<MomentSnapshot | null>(
+    null,
+  );
+
+  async function handleStart(selected: MomentInput[]) {
+    const job = await startAnalysis(selected);
+    setMoments(selected);
+    setJobId(job.id);
+    setView("processing");
+  }
+
+  // useCallback keeps the same function between renders, so ProcessingView's
+  // effect does not run again just because App re-rendered
+  const handleDone = useCallback(() => setView("moments"), []);
 
   if (view === "timestamps") {
+    return <AnalyseMomentsPage onStart={handleStart} />;
+  }
+  if (view === "processing" && jobId !== null) {
     return (
-      <Placeholder title="Analyse timestamps" onBack={() => setView("start")} />
+      <ProcessingView
+        jobId={jobId}
+        momentCount={moments.length}
+        onDone={handleDone}
+        onBack={() => setView("timestamps")}
+      />
+    );
+  }
+  if (view === "moments") {
+    return (
+      <MomentListPage
+        onSelect={(snapshot) => {
+          setSelectedMoment(snapshot);
+          setView("clip");
+        }}
+        onAnalyseMore={() => setView("timestamps")}
+      />
+    );
+  }
+  if (view === "clip" && selectedMoment !== null) {
+    return (
+      <ClipPage snapshot={selectedMoment} onBack={() => setView("moments")} />
     );
   }
   if (view === "watch") {

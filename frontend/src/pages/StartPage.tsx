@@ -1,4 +1,5 @@
 import OptionCard from "../components/OptionCard";
+import styles from "./StartPage.module.css";
 
 interface StartPageProps {
   onAnalyseTimestamps: () => void;
@@ -10,9 +11,9 @@ export default function StartPage({
   onWatchVideo,
 }: StartPageProps) {
   return (
-    <main className="start-page">
+    <main className={styles.startPage}>
       <h1> What would you like to do? </h1>
-      <div className="option-cards">
+      <div className={styles.optionCards}>
         <OptionCard
           title="Analyse Timestamps"
           description="Enter a list of timestamps to analyse."
