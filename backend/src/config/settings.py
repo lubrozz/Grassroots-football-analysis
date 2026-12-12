@@ -83,3 +83,6 @@ MOMENT_MAX_STEP_HEIGHTS = 0.25  # Maximum step height as a fraction of the playe
 MOMENT_DEBUG_IMAGES = (
     True  # Also save a PNG with foot positions and movement drawn on it
 )
+MOMENT_SECONDS_PER_FRAME_ESTIMATE = (
+    0.31  # Measured on CPU; used for the first time estimate before any frames are done
+)

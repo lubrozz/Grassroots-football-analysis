@@ -15,6 +15,7 @@ class Moment:
 
     time_seconds: float
     label: str = ""
+    title: str = ""
 
 
 @dataclass(frozen=True)
