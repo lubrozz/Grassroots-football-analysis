@@ -1,4 +1,4 @@
-import type { AnalysisStatus, MomentInput } from "./types";
+import type { AnalysisStatus, MomentInput, MomentSnapshot } from "./types";
 
 /** Starts analysing the moments in the backend */
 export async function startAnalysis(moments:MomentInput[]): Promise<AnalysisStatus> {
@@ -33,4 +33,18 @@ async function errorMessage(response: Response): Promise<string> {
         // Not JSON; fall back to status code
     }
     return `request failed (HTTP ${response.status})`;
+}
+
+/** All analysed moments (thumbnail data), ordered by time. */
+export async function getMoments(): Promise<MomentSnapshot[]> {
+    const response = await fetch("/api/moments");
+    if (!response.ok) {
+        throw new Error(await errorMessage(response))
+    }
+    return response.json();
+}
+
+/** URL of a moment's key frame image, for use in <img src>. */
+export function momentImageUrl(frameIndex: number): string {
+    return `/api/moments/${frameIndex}/image`
 }

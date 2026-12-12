@@ -25,3 +25,13 @@ export function formatDuration(seconds: number): string {
     if (seconds < 60) return 'less than a minute'
     return `about ${Math.round(seconds / 60)} min`
 }
+
+/** Formats seconds as a timestamp, e.g. 1698 -> "28:18", 5099 -> "1:24:59" */
+export function formatTimestamp(totalSeconds: number): string {
+    const whole = Math.floor(totalSeconds)
+    const hours = Math.floor(whole / 3600)
+    const minutes = Math.floor((whole % 3600) / 60)
+    const seconds = whole % 60
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`
+}

@@ -13,3 +13,34 @@ export interface AnalysisStatus {
     error: string | null
     frame_indices: number[] // Key frames of the finished moments
 }
+
+// Mirror the dataclasses in backend/src/core/moment.py
+export interface BoundingBox {
+    x: number
+    y: number
+    width: number
+    height: number
+}
+
+export interface PlayerSnapshot {
+    track_id: number
+    team: number | null
+    bounding_box: BoundingBox
+    foot_position: [number, number]
+    movement: [number, number] | null // Pixels per second, camera motion removed
+    trail: [number, number][]
+}
+
+export interface Moment {
+    time_seconds: number
+    label: string // The timestamp as the coach wrote it
+    title?: string // Missing in moments analysed before titles existed
+}
+
+export interface MomentSnapshot {
+    moment: Moment
+    frame_index: number
+    frame_width: number
+    frame_height: number
+    players: PlayerSnapshot[]
+}
