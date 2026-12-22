@@ -36,7 +36,12 @@ export default function App() {
   const handleDone = useCallback(() => setView("moments"), []);
 
   if (view === "timestamps") {
-    return <AnalyseMomentsPage onStart={handleStart} />;
+    return (
+      <AnalyseMomentsPage
+        onStart={handleStart}
+        onBack={() => setView("start")}
+      />
+    );
   }
   if (view === "processing" && jobId !== null) {
     return (
