@@ -44,3 +44,19 @@ export interface MomentSnapshot {
     frame_height: number
     players: PlayerSnapshot[]
 }
+
+export interface ClipFrame {
+    frame_index: number
+    players: PlayerSnapshot[]
+}
+
+export interface MomentClip {
+    moment: Moment
+    fps: number
+    frame_width: number
+    frame_height: number
+    key_frame_index: number
+    start_frame_index: number // First frame of the clip video (video time 0)
+    end_frame_index: number
+    frames: ClipFrame[]
+}

@@ -1,4 +1,4 @@
-import type { AnalysisStatus, MomentInput, MomentSnapshot } from "./types";
+import type { AnalysisStatus, MomentInput, MomentSnapshot, MomentClip } from "./types";
 
 /** Starts analysing the moments in the backend */
 export async function startAnalysis(moments:MomentInput[]): Promise<AnalysisStatus> {
@@ -52,4 +52,13 @@ export function momentImageUrl(frameIndex: number): string {
 /** URL of a moment's clip (H.264), for use in <video src>. */
 export function momentClipUrl(frameIndex: number): string {
     return `/api/moments/${frameIndex}/clip`
+}
+
+/** The players in every frame of a moment's clip. */
+export async function getClipData(frameIndex: number): Promise<MomentClip> {
+    const response = await fetch(`/api/moments/${frameIndex}/clip/data`);
+    if (!response.ok) {
+        throw new Error(await errorMessage(response));
+    }
+    return response.json();
 }
