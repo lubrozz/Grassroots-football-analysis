@@ -24,9 +24,11 @@ import {
 } from "../utils/overlay";
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
-import { useDrawings } from "../hooks/useDrawings";
+import { useAnnotations } from "../hooks/useAnnotations";
 import { exportFileName, exportFrame } from "../utils/exportFrame";
 import { isShownOn } from "../utils/drawings";
+import PlayerPanel from "../components/PlayerPanel";
+import { automaticTeams, withTeamOverrides } from "../utils/players";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
 const TOOL_HINTS: Record<Tool, string> = {
@@ -61,11 +63,13 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   const [tool, setTool] = useState<Tool>("select");
   const {
     drawings,
+    teamOverrides,
     updateDrawings,
+    setTeamOverride,
     loaded: drawingsLoaded,
     status: saveStatus,
     error: saveError,
-  } = useDrawings(frame_index);
+  } = useAnnotations(frame_index);
   const [draft, setDraft] = useState<ShapeDrawing | null>(null); // Being dragged right now
   const [playerDraft, setPlayerDraft] = useState<PlayerShapeDrawing | null>(
     null,
@@ -120,12 +124,19 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     return frameIndexAt(clip, video.currentTime);
   }, [clip]);
 
-  /** The players in the frame the video shows right now. */
+  // The team the backend assigned to each track, to show next to a correction
+  const teamsByTrack = useMemo(
+    () => (clip ? automaticTeams(clip) : new Map<number, number | null>()),
+    [clip],
+  );
+
+  /** The players in the frame the video shows right now, with team corrections. */
   const playersNow = useCallback((): PlayerSnapshot[] => {
     const frameIndex = frameIndexNow();
     if (frameIndex === null) return [];
-    return framesByIndex.get(frameIndex)?.players ?? [];
-  }, [frameIndexNow, framesByIndex]);
+    const players = framesByIndex.get(frameIndex)?.players ?? [];
+    return withTeamOverrides(players, teamOverrides);
+  }, [frameIndexNow, framesByIndex, teamOverrides]);
 
   // useCallback gives a new function only when its inputs change,
   // which lets the effect below redraw exactly then
@@ -328,6 +339,9 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     );
   }
 
+  // The player panel is shown when exactly one player is selected
+  const selectedId = selectedIds.size === 1 ? [...selectedIds][0] : null;
+
   // Export
 
   async function handleExport() {
@@ -453,6 +467,15 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           {!paused ? "Pause to see the overlay." : TOOL_HINTS[tool]}
         </span>
       </div>
+      {selectedId !== null && (
+        <PlayerPanel
+          trackId={selectedId}
+          automaticTeam={teamsByTrack.get(selectedId)}
+          override={teamOverrides[selectedId]}
+          onSetTeam={(team) => setTeamOverride(selectedId, team)}
+          onReset={() => setTeamOverride(selectedId, undefined)}
+        />
+      )}
       {exportError && (
         <p className={styles.error}>
           Could not export the frame: {exportError}

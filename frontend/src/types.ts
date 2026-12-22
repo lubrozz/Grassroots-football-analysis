@@ -89,4 +89,8 @@ export type Drawing = ShapeDrawing | PlayerShapeDrawing
 // Mirrors Annotations in backend/src/api/annotations.py
 export interface Annotations {
     drawings: Drawing[]
+    // Corrections of the automatic team assignment: track ID -> team, or null for
+    // someone who is not a player (e.g. a referee). JSON keys arrive as text,
+    // but JavaScript looks up obj[4] and obj["4"] the same way.
+    team_overrides: Record<number, number | null>
 }
