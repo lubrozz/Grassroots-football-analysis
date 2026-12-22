@@ -1,0 +1,35 @@
+.optionCard {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 1.5rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.optionCard:hover,
+.optionCard:focus-visible {
+  border-color: #2e8b57;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.optionCard h2 {
+  margin: 0 0 0.5rem;
+  align-self: center;
+}
+
+.optionDescription {
+  flex-grow: 1; /* Pushes the disclaimer to the bottom of the card */
+}
+
+.optionDisclaimer {
+  margin: 1rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid #eee;
+  font-size: 0.85rem;
+  color: #666;
+}

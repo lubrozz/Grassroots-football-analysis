@@ -1,0 +1,20 @@
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.play {
+  min-width: 6rem; /* Same width for "Play" and "Pause", so nothing jumps */
+}
+
+.slider {
+  flex: 1; /* Takes the remaining width */
+}
+
+.time {
+  font-variant-numeric: tabular-nums; /* Digits of equal width, so the text does not wobble */
+  min-width: 4rem;
+  text-align: right;
+}

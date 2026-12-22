@@ -1,0 +1,49 @@
+.momentForm {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.momentForm input:first-child {
+  width: 7rem; /* Wide enough for HH:MM:SS */
+}
+
+.momentForm input:nth-child(2) {
+  flex-grow: 1; /* Title takes the remaining space */
+}
+
+.formError {
+  color: crimson;
+  font-size: 0.9rem;
+}
+
+.emptyList {
+  color: #666;
+}
+
+.momentList {
+  list-style: none;
+  padding: 0;
+}
+
+.momentList li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.momentTime {
+  font-variant-numeric: tabular-nums; /* Digits line up in the list */
+  width: 5rem;
+}
+
+.momentTitle {
+  flex-grow: 1;
+}
+
+.startButton {
+  display: block;
+  margin-left: auto; /* Right-aligned */
+  padding: 0.5rem 1.5rem;
+}

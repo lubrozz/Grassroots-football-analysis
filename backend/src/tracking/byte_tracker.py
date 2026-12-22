@@ -22,6 +22,13 @@ class ByteTracker:
             3, dtype=np.float32
         )  # Reference -> Current frame
 
+    @property
+    def camera_transform(self) -> np.ndarray:
+        """
+        Returns the current camera transform matrix.
+        """
+        return self._camera_transform.copy()
+
     def update(
         self, detections: list[Detection], camera_motion: np.ndarray | None = None
     ) -> list[Track]:
@@ -53,6 +60,9 @@ class ByteTracker:
         )  # Transform to reference coordinates
 
         tracked_detections = self._tracker.update_with_detections(sv_detections)
+        if len(tracked_detections) == 0:
+            return []  # No confirmed tracks yet, the empty result has no "frame_xyxy"
+
         tracked_detections.xyxy = tracked_detections.data[
             "frame_xyxy"
         ]  # Restore original frame coordinates

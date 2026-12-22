@@ -1,0 +1,78 @@
+.page {
+  max-width: 1400px; /* Wider than the other pages; the class beats the global main rule in index.css */
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.title {
+  font-weight: normal;
+  color: #555;
+}
+
+.player {
+  position: relative; /* The overlay is placed relative to this box */
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: auto; /* Keeps the aspect ratio from the width/height attributes */
+  background: black;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none; /* Dragging on a touch screen draws instead of scrolling */
+}
+
+.overlay[data-tool="arrow"] {
+  cursor: crosshair;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hint {
+  margin-left: auto; /* Pushes the hint to the right edge */
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.status {
+  color: #555;
+}
+
+.error {
+  color: #b00020;
+}
