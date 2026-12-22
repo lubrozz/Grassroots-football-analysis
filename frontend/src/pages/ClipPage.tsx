@@ -23,6 +23,7 @@ import {
 } from "../utils/overlay";
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
+import { useDrawings } from "../hooks/useDrawings";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
 
@@ -48,7 +49,13 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [tool, setTool] = useState<Tool>("select");
-  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const {
+    drawings,
+    updateDrawings,
+    loaded: drawingsLoaded,
+    status: saveStatus,
+    error: saveError,
+  } = useDrawings(frame_index);
   const [draft, setDraft] = useState<Drawing | null>(null); // Being drawn right now
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -214,6 +221,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     const frameIndex = frameIndexNow();
     if (tool !== "arrow" || !videoRef.current?.paused || frameIndex === null)
       return;
+    if (!drawingsLoaded) return; // Saving now would replace drawings not loaded yet
     // Keep receiving moves even if the mouse leaves the canvas while dragging
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = videoPoint(event);
@@ -238,7 +246,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     const [toX, toY] = draft.to;
     // A click without dragging would give an arrow too small to see
     if (Math.hypot(toX - fromX, toY - fromY) >= MIN_DRAWING_LENGTH) {
-      setDrawings((current) => [...current, draft]);
+      updateDrawings((current) => [...current, draft]);
     }
     setDraft(null);
   }
@@ -250,7 +258,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   ).length;
 
   function undoDrawing() {
-    setDrawings((current) => {
+    updateDrawings((current) => {
       const last = current.findLastIndex(
         (drawing) => drawing.frame_index === shownFrameIndex,
       );
@@ -261,7 +269,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   }
 
   function clearFrameDrawings() {
-    setDrawings((current) =>
+    updateDrawings((current) =>
       current.filter((drawing) => drawing.frame_index !== shownFrameIndex),
     );
   }
@@ -328,6 +336,8 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
         drawingCount={shownDrawingCount}
         onUndo={undoDrawing}
         onClear={clearFrameDrawings}
+        saveStatus={saveStatus}
+        saveError={saveError}
       />
 
       <div className={styles.toolbar}>

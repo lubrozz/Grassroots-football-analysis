@@ -17,3 +17,15 @@
   background: #ccc;
   margin: 0 0.25rem;
 }
+
+.saveStatus {
+  margin-left: auto; /* Pushes the status to the right edge */
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.saveError {
+  margin-left: auto;
+  color: #b00020;
+  font-size: 0.9rem;
+}

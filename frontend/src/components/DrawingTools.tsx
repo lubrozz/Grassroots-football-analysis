@@ -1,3 +1,4 @@
+import type { SaveStatus } from "../hooks/useDrawings";
 import styles from "./DrawingTools.module.css";
 
 export type Tool = "select" | "arrow";
@@ -8,7 +9,16 @@ interface DrawingToolsProps {
   drawingCount: number; // Drawings on the frame shown now
   onUndo: () => void;
   onClear: () => void;
+  saveStatus: SaveStatus;
+  saveError: string | null;
 }
+
+const SAVE_TEXT: Record<SaveStatus, string> = {
+  loading: "Loading drawings…",
+  saving: "Saving…",
+  saved: "All drawings saved",
+  error: "Not saved",
+};
 
 const TOOLS: { tool: Tool; label: string; title: string }[] = [
   { tool: "select", label: "Select", title: "Click players to select them" },
@@ -22,6 +32,8 @@ export default function DrawingTools({
   drawingCount,
   onUndo,
   onClear,
+  saveStatus,
+  saveError,
 }: DrawingToolsProps) {
   return (
     <div className={styles.tools} role="toolbar" aria-label="Drawing tools">
@@ -44,6 +56,15 @@ export default function DrawingTools({
       <button type="button" onClick={onClear} disabled={drawingCount === 0}>
         Clear frame
       </button>
+      <span
+        className={
+          saveStatus === "error" ? styles.saveError : styles.saveStatus
+        }
+        title={saveError ?? undefined}
+      >
+        {SAVE_TEXT[saveStatus]}
+        {saveError && `: ${saveError}`}
+      </span>
     </div>
   );
 }
