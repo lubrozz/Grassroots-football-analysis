@@ -72,7 +72,7 @@ MOMENT_WARMUP_SECONDS = (
     2.0  # Seconds before the clip to start analysis for tracking and movement
 )
 MOMENT_CLIP_TRAILS = (
-    False  # Whether to include trails in the exported clip (for debugging)
+    True  # Whether to include trails in the exported clip (for debugging)
 )
 MOMENT_CLIP_CODEC = "mp4v"  # Codec of the temporary file; the final clips is converted to H.264 in an MP4 container, which all browsers can play
 

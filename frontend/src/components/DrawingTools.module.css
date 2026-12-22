@@ -1,0 +1,31 @@
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.active {
+  background: #ff9f1c; /* Same orange as the drawings */
+  border-color: #c76f00;
+  font-weight: bold;
+}
+
+.separator {
+  width: 1px;
+  align-self: stretch;
+  background: #ccc;
+  margin: 0 0.25rem;
+}
+
+.saveStatus {
+  margin-left: auto; /* Pushes the status to the right edge */
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.saveError {
+  margin-left: auto;
+  color: #b00020;
+  font-size: 0.9rem;
+}

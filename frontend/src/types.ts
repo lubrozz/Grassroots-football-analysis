@@ -44,3 +44,35 @@ export interface MomentSnapshot {
     frame_height: number
     players: PlayerSnapshot[]
 }
+
+export interface ClipFrame {
+    frame_index: number
+    players: PlayerSnapshot[]
+}
+
+export interface MomentClip {
+    moment: Moment
+    fps: number
+    frame_width: number
+    frame_height: number
+    key_frame_index: number
+    start_frame_index: number // First frame of the clip video (video time 0)
+    end_frame_index: number
+    frames: ClipFrame[]
+}
+
+// Drawings the coach adds on a paused frame (coordinates in video pixels)
+export interface ArrowDrawing {
+    id: string
+    kind: "arrow"
+    frame_index: number // The frame the drawing belongs to
+    from: [number, number]
+    to: [number, number]
+}
+
+export type Drawing = ArrowDrawing // More kinds (lines, shapes) are added here later
+
+// Mirrors Annotations in backend/src/api/annotations.py
+export interface Annotations {
+    drawings: Drawing[]
+}

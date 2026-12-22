@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from src.api.annotations import Annotations, load_annotations, save_annotations
 from src.api.jobs import AnalysisJob, AnalysisJobManager
 from src.config import settings
 from src.core.moment import Moment
@@ -127,6 +128,25 @@ def get_moment_clip_data(frame_index: int) -> FileResponse:
     return FileResponse(
         _moment_file(frame_index, "_clip.json"), media_type="application/json"
     )
+
+
+@app.get("/api/moments/{frame_index}/annotations")
+def get_annotations(frame_index: int) -> Annotations:
+    """The coach's drawings on a moment. Empty if nothing is saved yet."""
+    _moment_file(frame_index, ".json")  # 404 if the moment does not exist
+    return load_annotations(_annotations_path(frame_index))
+
+
+@app.put("/api/moments/{frame_index}/annotations")
+def put_annotations(frame_index: int, annotations: Annotations) -> Annotations:
+    """Replaces all drawings on a moment with the ones sent."""
+    _moment_file(frame_index, ".json")  # 404 if the moment does not exist
+    save_annotations(_annotations_path(frame_index), annotations)
+    return annotations
+
+
+def _annotations_path(frame_index: int) -> Path:
+    return MOMENTS_DIR / f"moment_{frame_index:06d}_annotations.json"
 
 
 def _moment_file(frame_index: int, suffix: str) -> Path:

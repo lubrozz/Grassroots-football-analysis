@@ -25,6 +25,7 @@ export default function ProcessingView({
   }, [status, onDone]);
 
   const failure = error ?? (status?.status === "failed" ? status.error : null);
+  const remaining = status?.remaining_seconds ?? null;
   if (failure) {
     return (
       <main>
@@ -53,9 +54,9 @@ export default function ProcessingView({
           className={styles.progressBar}
         />
         <p className={styles.eta}>
-          {status?.remaining_seconds === null
+          {remaining === null
             ? "Estimating time..."
-            : `Estimated time: ${formatDuration(status!.remaining_seconds)}`}
+            : `Estimated time: ${formatDuration(remaining)}`}
         </p>
       </section>
     </main>
