@@ -1,4 +1,4 @@
-import type { SaveStatus } from "../hooks/useDrawings";
+import type { SaveStatus } from "../hooks/useAnnotations";
 import type { ShapeKind } from "../types";
 import styles from "./DrawingTools.module.css";
 

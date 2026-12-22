@@ -1,31 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDrawings, saveDrawings } from "../api";
-import type { Drawing } from "../types";
+import { getAnnotations, saveAnnotations } from "../api";
+import type { Annotations, Drawing } from "../types";
 
 export type SaveStatus = "loading" | "saved" | "saving" | "error";
 
+const EMPTY: Annotations = { drawings: [], team_overrides: {} };
+
 /**
- * The drawings on one moment: loaded from the backend, and saved again after
- * every change. Changes are made with updateDrawings, like a state setter.
+ * Everything the coach adds to one moment: loaded from the backend, and saved
+ * again after every change. Each part is changed with its own update function,
+ * which works like a state setter.
  */
-export function useDrawings(momentFrameIndex: number) {
-  const [drawings, setDrawings] = useState<Drawing[]>([]);
+export function useAnnotations(momentFrameIndex: number) {
+  const [annotations, setAnnotations] = useState<Annotations>(EMPTY);
   const [status, setStatus] = useState<SaveStatus>("loading");
   const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false); // Drawing before loading would overwrite the saved ones
+  const [loaded, setLoaded] = useState(false); // Editing before loading would overwrite the saved annotations
   const [changeCount, setChangeCount] = useState(0); // Number of edits by the coach
 
   // Saves run one after another, so an older save can never overwrite a newer one
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const latestChange = useRef(0);
 
-  // Load the saved drawings
+  // Load the saved annotations
   useEffect(() => {
     let cancelled = false;
-    getDrawings(momentFrameIndex)
+    getAnnotations(momentFrameIndex)
       .then((saved) => {
         if (cancelled) return;
-        setDrawings(saved);
+        setAnnotations(saved);
         setLoaded(true);
         setStatus("saved");
       })
@@ -39,12 +42,28 @@ export function useDrawings(momentFrameIndex: number) {
     };
   }, [momentFrameIndex]);
 
+  /** Changes the annotations and counts it as an edit, so they get saved. */
+  const update = useCallback((change: (current: Annotations) => Annotations) => {
+    setAnnotations(change);
+    setChangeCount((count) => count + 1);
+  }, []);
+
   const updateDrawings = useCallback(
-    (update: (current: Drawing[]) => Drawing[]) => {
-      setDrawings(update);
-      setChangeCount((count) => count + 1);
-    },
-    [],
+    (change: (current: Drawing[]) => Drawing[]) =>
+      update((current) => ({ ...current, drawings: change(current.drawings) })),
+    [update],
+  );
+
+  /** Sets the team of a track; undefined removes the correction (back to automatic). */
+  const setTeamOverride = useCallback(
+    (trackId: number, team: number | null | undefined) =>
+      update((current) => {
+        const overrides = { ...current.team_overrides };
+        if (team === undefined) delete overrides[trackId];
+        else overrides[trackId] = team;
+        return { ...current, team_overrides: overrides };
+      }),
+    [update],
   );
 
   // Save after every change (not after loading, when the count is still 0)
@@ -56,7 +75,7 @@ export function useDrawings(momentFrameIndex: number) {
     saveQueue.current = saveQueue.current.then(async () => {
       setStatus("saving");
       try {
-        await saveDrawings(momentFrameIndex, drawings);
+        await saveAnnotations(momentFrameIndex, annotations);
         // Only report "saved" if no newer change is waiting in the queue
         if (latestChange.current === thisChange) {
           setStatus("saved");
@@ -67,7 +86,15 @@ export function useDrawings(momentFrameIndex: number) {
         setError(err instanceof Error ? err.message : String(err));
       }
     });
-  }, [changeCount, drawings, momentFrameIndex]);
+  }, [changeCount, annotations, momentFrameIndex]);
 
-  return { drawings, updateDrawings, loaded, status, error };
+  return {
+    drawings: annotations.drawings,
+    teamOverrides: annotations.team_overrides,
+    updateDrawings,
+    setTeamOverride,
+    loaded,
+    status,
+    error,
+  };
 }

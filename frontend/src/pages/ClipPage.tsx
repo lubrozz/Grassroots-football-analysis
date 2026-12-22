@@ -24,7 +24,7 @@ import {
 } from "../utils/overlay";
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
-import { useDrawings } from "../hooks/useDrawings";
+import { useAnnotations } from "../hooks/useAnnotations";
 import { exportFileName, exportFrame } from "../utils/exportFrame";
 import { isShownOn } from "../utils/drawings";
 
@@ -65,7 +65,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     loaded: drawingsLoaded,
     status: saveStatus,
     error: saveError,
-  } = useDrawings(frame_index);
+  } = useAnnotations(frame_index);
   const [draft, setDraft] = useState<ShapeDrawing | null>(null); // Being dragged right now
   const [playerDraft, setPlayerDraft] = useState<PlayerShapeDrawing | null>(
     null,
