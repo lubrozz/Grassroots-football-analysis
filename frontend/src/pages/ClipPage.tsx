@@ -8,6 +8,7 @@ import type {
   MomentClip,
   MomentSnapshot,
   PlayerSnapshot,
+  PlayerShapeDrawing,
 } from "../types";
 import {
   frameIndexAt,
@@ -33,6 +34,7 @@ const TOOL_HINTS: Record<Tool, string> = {
   arrow: "Drag on the frame to draw an arrow.",
   line: "Drag on the frame to draw a line.",
   area: "Drag on the frame to mark an area.",
+  players: "Click players in order. Click the first one again to finish.",
 };
 
 interface ClipPageProps {
@@ -65,6 +67,9 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     error: saveError,
   } = useDrawings(frame_index);
   const [draft, setDraft] = useState<ShapeDrawing | null>(null); // Being dragged right now
+  const [playerDraft, setPlayerDraft] = useState<PlayerShapeDrawing | null>(
+    null,
+  ); // Being clicked together
   const [exportError, setExportError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,8 +135,17 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     const frameIndex = frameIndexNow();
     const shown = drawings.filter((drawing) => isShownOn(drawing, frameIndex));
     if (draft) shown.push(draft);
+    if (playerDraft) shown.push(playerDraft);
     drawOverlay(ctx, playersNow(), layers, selectedIds, shown);
-  }, [frameIndexNow, playersNow, layers, selectedIds, drawings, draft]);
+  }, [
+    frameIndexNow,
+    playersNow,
+    layers,
+    selectedIds,
+    drawings,
+    draft,
+    playerDraft,
+  ]);
 
   // Redraw the paused frame when a layer, the selection or a drawing changes
   useEffect(() => {
@@ -211,10 +225,14 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
       video.pause(); // A click while playing pauses, like on most video sites
       return;
     }
-    if (tool !== "select") return; // Drawing tools use the pointer events below
 
     const [x, y] = videoPoint(event);
     const trackId = playerAt(playersNow(), x, y);
+    if (tool === "players") {
+      if (trackId !== null) addToPlayerShape(trackId);
+      return;
+    }
+    if (tool !== "select") return; // Shape tools use the pointer events below
     setSelectedIds((current) => {
       if (trackId === null) return new Set(); // Click on the pitch: clear
       const next = new Set(current);
@@ -226,8 +244,8 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
     const frameIndex = frameIndexNow();
-    if (tool === "select" || !videoRef.current?.paused || frameIndex === null)
-      return;
+    if (tool === "select" || tool === "players") return; // Those work with clicks
+    if (!videoRef.current?.paused || frameIndex === null) return;
     if (!drawingsLoaded) return; // Saving now would replace drawings not loaded yet
     // Keep receiving moves even if the mouse leaves the canvas while dragging
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -256,6 +274,35 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
       updateDrawings((current) => [...current, draft]);
     }
     setDraft(null);
+  }
+
+  // Player shapes
+
+  function addToPlayerShape(trackId: number) {
+    if (!drawingsLoaded) return; // Saving now would replace drawings not loaded yet
+    const trackIds = playerDraft?.track_ids ?? [];
+    if (trackIds.length >= 2 && trackId === trackIds[0]) {
+      finishPlayerShape(); // Clicking the first player again closes the shape
+      return;
+    }
+    if (trackIds.includes(trackId)) return; // A player can only be one corner
+    setPlayerDraft({
+      id: playerDraft?.id ?? crypto.randomUUID(),
+      kind: "players",
+      track_ids: [...trackIds, trackId],
+    });
+  }
+
+  function finishPlayerShape() {
+    if (playerDraft && playerDraft.track_ids.length >= 2) {
+      updateDrawings((current) => [...current, playerDraft]);
+    }
+    setPlayerDraft(null);
+  }
+
+  function changeTool(next: Tool) {
+    finishPlayerShape(); // Keep a shape the coach was building instead of losing it
+    setTool(next);
   }
 
   // Undo and clear only touch the frame that is shown
@@ -357,12 +404,16 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
       <DrawingTools
         tool={tool}
-        onToolChange={setTool}
+        onToolChange={changeTool}
         drawingCount={shownDrawingCount}
         onUndo={undoDrawing}
         onClear={clearFrameDrawings}
         saveStatus={saveStatus}
         saveError={saveError}
+        playerShapeSize={
+          tool === "players" ? (playerDraft?.track_ids.length ?? 0) : null
+        }
+        onFinishPlayerShape={finishPlayerShape}
       />
 
       <div className={styles.toolbar}>

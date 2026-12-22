@@ -2,7 +2,7 @@ import type { SaveStatus } from "../hooks/useDrawings";
 import type { ShapeKind } from "../types";
 import styles from "./DrawingTools.module.css";
 
-export type Tool = "select" | ShapeKind; // Each shape tool draws its own kind
+export type Tool = "select" | "players" | ShapeKind; // Each shape tool draws its own kind
 
 interface DrawingToolsProps {
   tool: Tool;
@@ -12,6 +12,8 @@ interface DrawingToolsProps {
   onClear: () => void;
   saveStatus: SaveStatus;
   saveError: string | null;
+  playerShapeSize: number | null; // Players clicked so far, while a player shape is drawn
+  onFinishPlayerShape: () => void;
 }
 
 const SAVE_TEXT: Record<SaveStatus, string> = {
@@ -26,6 +28,11 @@ const TOOLS: { tool: Tool; label: string; title: string }[] = [
   { tool: "arrow", label: "↗ Arrow", title: "Drag to draw an arrow" },
   { tool: "line", label: "╱ Line", title: "Drag to draw a line" },
   { tool: "area", label: "◯ Area", title: "Drag to mark an area" },
+  {
+    tool: "players",
+    label: "⬠ Players",
+    title: "Click players to connect them",
+  },
 ];
 
 /** Picks what a click or drag on the paused frame does, and undoes drawings. */
@@ -37,6 +44,8 @@ export default function DrawingTools({
   onClear,
   saveStatus,
   saveError,
+  playerShapeSize,
+  onFinishPlayerShape,
 }: DrawingToolsProps) {
   return (
     <div className={styles.tools} role="toolbar" aria-label="Drawing tools">
@@ -52,6 +61,17 @@ export default function DrawingTools({
           {option.label}
         </button>
       ))}
+      {playerShapeSize !== null && (
+        <button
+          type="button"
+          onClick={onFinishPlayerShape}
+          disabled={playerShapeSize < 2}
+          title="Finish the shape (or click the first player again)"
+        >
+          Done ({playerShapeSize} {playerShapeSize === 1 ? "player" : "players"}
+          )
+        </button>
+      )}
       <span className={styles.separator} />
       <button type="button" onClick={onUndo} disabled={drawingCount === 0}>
         Undo
