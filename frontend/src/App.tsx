@@ -72,6 +72,7 @@ export default function App() {
     <StartPage
       onAnalyseTimestamps={() => setView("timestamps")}
       onWatchVideo={() => setView("watch")}
+      onViewMoments={() => setView("moments")}
     />
   );
 }

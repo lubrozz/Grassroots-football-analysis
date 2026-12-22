@@ -4,11 +4,13 @@ import styles from "./StartPage.module.css";
 interface StartPageProps {
   onAnalyseTimestamps: () => void;
   onWatchVideo: () => void;
+  onViewMoments: () => void;
 }
 
 export default function StartPage({
   onAnalyseTimestamps,
   onWatchVideo,
+  onViewMoments,
 }: StartPageProps) {
   return (
     <main className={styles.startPage}>
@@ -25,6 +27,12 @@ export default function StartPage({
           description="Watch the video without any processing."
           disclaimer="This is only the video, with no processing. Timestamps can still be noted and analysed later."
           onSelect={onWatchVideo}
+        />
+        <OptionCard
+          title="Analysed Moments"
+          description="Review moments that have already been analysed."
+          disclaimer="Open a moment to watch its clip, see the players and draw on paused frames."
+          onSelect={onViewMoments}
         />
       </div>
     </main>
