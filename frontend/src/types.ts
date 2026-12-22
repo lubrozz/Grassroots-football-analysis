@@ -73,7 +73,18 @@ export interface ShapeDrawing {
     to: [number, number]
 }
 
-export type Drawing = ShapeDrawing // Other kinds of drawings (e.g. text) are added here later
+/**
+ * Lines between players: a line for two players, a filled shape for three or more.
+ * Stored by track ID instead of position, so it follows the players on every frame.
+ */
+export interface PlayerShapeDrawing {
+    id: string
+    kind: "players"
+    track_ids: number[] // In the order the coach clicked them
+}
+
+// "kind" tells TypeScript (and the backend) which of the two a drawing is
+export type Drawing = ShapeDrawing | PlayerShapeDrawing
 
 // Mirrors Annotations in backend/src/api/annotations.py
 export interface Annotations {

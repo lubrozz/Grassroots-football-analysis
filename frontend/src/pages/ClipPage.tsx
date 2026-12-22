@@ -4,7 +4,7 @@ import { getClipData, momentClipUrl } from "../api";
 import DrawingTools, { type Tool } from "../components/DrawingTools";
 import VideoControls from "../components/VideoControls";
 import type {
-  Drawing,
+  ShapeDrawing,
   MomentClip,
   MomentSnapshot,
   PlayerSnapshot,
@@ -25,6 +25,7 @@ import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
 import { useDrawings } from "../hooks/useDrawings";
 import { exportFileName, exportFrame } from "../utils/exportFrame";
+import { isShownOn } from "../utils/drawings";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
 const TOOL_HINTS: Record<Tool, string> = {
@@ -63,7 +64,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     status: saveStatus,
     error: saveError,
   } = useDrawings(frame_index);
-  const [draft, setDraft] = useState<Drawing | null>(null); // Being drawn right now
+  const [draft, setDraft] = useState<ShapeDrawing | null>(null); // Being dragged right now
   const [exportError, setExportError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -127,9 +128,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     const frameIndex = frameIndexNow();
-    const shown = drawings.filter(
-      (drawing) => drawing.frame_index === frameIndex,
-    );
+    const shown = drawings.filter((drawing) => isShownOn(drawing, frameIndex));
     if (draft) shown.push(draft);
     drawOverlay(ctx, playersNow(), layers, selectedIds, shown);
   }, [frameIndexNow, playersNow, layers, selectedIds, drawings, draft]);
@@ -261,14 +260,14 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   // Undo and clear only touch the frame that is shown
   const shownFrameIndex = clip ? frameIndexAt(clip, currentTime) : null;
-  const shownDrawingCount = drawings.filter(
-    (drawing) => drawing.frame_index === shownFrameIndex,
+  const shownDrawingCount = drawings.filter((drawing) =>
+    isShownOn(drawing, shownFrameIndex),
   ).length;
 
   function undoDrawing() {
     updateDrawings((current) => {
-      const last = current.findLastIndex(
-        (drawing) => drawing.frame_index === shownFrameIndex,
+      const last = current.findLastIndex((drawing) =>
+        isShownOn(drawing, shownFrameIndex),
       );
       return last === -1
         ? current
@@ -278,7 +277,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function clearFrameDrawings() {
     updateDrawings((current) =>
-      current.filter((drawing) => drawing.frame_index !== shownFrameIndex),
+      current.filter((drawing) => isShownOn(drawing, shownFrameIndex)),
     );
   }
 

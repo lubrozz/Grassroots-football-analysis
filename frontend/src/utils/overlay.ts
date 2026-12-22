@@ -1,4 +1,4 @@
-import type { Drawing, PlayerSnapshot } from "../types";
+import type { Drawing, PlayerShapeDrawing, PlayerSnapshot, ShapeDrawing } from "../types";
 
 // Team 0 is the lighter jersey cluster (see TeamClassifier.fit).
 // Fixed colours for now; the real jersey colours can come from the backend later.
@@ -58,7 +58,10 @@ export function drawOverlay(
     drawId(ctx, player);
   }
   ctx.globalAlpha = 1;
-  for (const drawing of drawings) drawDrawing(ctx, drawing);
+  for (const drawing of drawings) {
+  if (drawing.kind === "players") drawPlayerShape(ctx, drawing, players);
+  else drawDrawing(ctx, drawing);
+}
 }
 
 export function clearOverlay(ctx: CanvasRenderingContext2D): void {
@@ -105,8 +108,42 @@ function drawArrow(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void 
   strokeWithOutline(ctx, teamColour(player.team), 4);
 }
 
-/** One drawing made by the coach. */
-function drawDrawing(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
+/**
+ * Lines through the players' feet in this frame, filled when there are three or more.
+ * Players missing from the frame (lost track, ID switch) are skipped.
+ */
+function drawPlayerShape(
+  ctx: CanvasRenderingContext2D,
+  drawing: PlayerShapeDrawing,
+  players: PlayerSnapshot[],
+): void {
+  const feet = drawing.track_ids
+    .map((trackId) => players.find((player) => player.track_id === trackId))
+    .filter((player) => player !== undefined)
+    .map((player) => player.foot_position);
+  if (feet.length < 2) return; // Nothing to connect in this frame
+
+  ctx.beginPath();
+  ctx.moveTo(feet[0][0], feet[0][1]);
+  for (const [x, y] of feet.slice(1)) ctx.lineTo(x, y);
+  if (feet.length >= 3) {
+    ctx.closePath(); // Back to the first player
+    ctx.fillStyle = AREA_FILL;
+    ctx.fill();
+  }
+  strokeWithOutline(ctx, DRAWING_COLOUR, 4);
+
+  // A dot on each player, so the corners are easy to see
+  for (const [x, y] of feet) {
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, 2 * Math.PI);
+    ctx.fillStyle = DRAWING_COLOUR;
+    ctx.fill();
+  }
+}
+
+/** One shape dragged by the coach. */
+function drawDrawing(ctx: CanvasRenderingContext2D, drawing: ShapeDrawing): void {
   const [fromX, fromY] = drawing.from;
   const [toX, toY] = drawing.to;
 
