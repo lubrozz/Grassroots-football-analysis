@@ -1,7 +1,8 @@
 import type { SaveStatus } from "../hooks/useDrawings";
+import type { ShapeKind } from "../types";
 import styles from "./DrawingTools.module.css";
 
-export type Tool = "select" | "arrow";
+export type Tool = "select" | ShapeKind; // Each shape tool draws its own kind
 
 interface DrawingToolsProps {
   tool: Tool;
@@ -23,6 +24,8 @@ const SAVE_TEXT: Record<SaveStatus, string> = {
 const TOOLS: { tool: Tool; label: string; title: string }[] = [
   { tool: "select", label: "Select", title: "Click players to select them" },
   { tool: "arrow", label: "↗ Arrow", title: "Drag to draw an arrow" },
+  { tool: "line", label: "╱ Line", title: "Drag to draw a line" },
+  { tool: "area", label: "◯ Area", title: "Drag to mark an area" },
 ];
 
 /** Picks what a click or drag on the paused frame does, and undoes drawings. */

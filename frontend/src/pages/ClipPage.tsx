@@ -27,6 +27,12 @@ import { useDrawings } from "../hooks/useDrawings";
 import { exportFileName, exportFrame } from "../utils/exportFrame";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
+const TOOL_HINTS: Record<Tool, string> = {
+  select: "Click a player to select them.",
+  arrow: "Drag on the frame to draw an arrow.",
+  line: "Drag on the frame to draw a line.",
+  area: "Drag on the frame to mark an area.",
+};
 
 interface ClipPageProps {
   snapshot: MomentSnapshot;
@@ -221,7 +227,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
     const frameIndex = frameIndexNow();
-    if (tool !== "arrow" || !videoRef.current?.paused || frameIndex === null)
+    if (tool === "select" || !videoRef.current?.paused || frameIndex === null)
       return;
     if (!drawingsLoaded) return; // Saving now would replace drawings not loaded yet
     // Keep receiving moves even if the mouse leaves the canvas while dragging
@@ -229,7 +235,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     const point = videoPoint(event);
     setDraft({
       id: crypto.randomUUID(),
-      kind: "arrow",
+      kind: tool,
       frame_index: frameIndex,
       from: point,
       to: point,
@@ -246,7 +252,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     if (!draft) return;
     const [fromX, fromY] = draft.from;
     const [toX, toY] = draft.to;
-    // A click without dragging would give an arrow too small to see
+    // A click without dragging would give a shape too small to see
     if (Math.hypot(toX - fromX, toY - fromY) >= MIN_DRAWING_LENGTH) {
       updateDrawings((current) => [...current, draft]);
     }
@@ -394,11 +400,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           Export frame (PNG)
         </button>
         <span className={styles.hint}>
-          {!paused
-            ? "Pause to see the overlay."
-            : tool === "select"
-              ? "Click a player to select them."
-              : "Drag on the frame to draw an arrow."}
+          {!paused ? "Pause to see the overlay." : TOOL_HINTS[tool]}
         </span>
       </div>
       {exportError && (
