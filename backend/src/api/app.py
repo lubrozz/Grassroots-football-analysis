@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from src.api.annotations import Annotations, load_annotations, save_annotations
 from src.api.jobs import AnalysisJob, AnalysisJobManager
+from src.api.squad import Squad, load_squad, save_squad
 from src.config import settings
 from src.core.moment import Moment
 from src.utils.time_utils import parse_timestamp
@@ -143,6 +144,19 @@ def put_annotations(frame_index: int, annotations: Annotations) -> Annotations:
     _moment_file(frame_index, ".json")  # 404 if the moment does not exist
     save_annotations(_annotations_path(frame_index), annotations)
     return annotations
+
+
+@app.get("/api/squad")
+def get_squad() -> Squad:
+    """The coach's list of players. Empty if nothing is saved yet."""
+    return load_squad(settings.SQUAD_FILE)
+
+
+@app.put("/api/squad")
+def put_squad(squad: Squad) -> Squad:
+    """Replaces the list of players with the one sent."""
+    save_squad(settings.SQUAD_FILE, squad)
+    return squad
 
 
 def _annotations_path(frame_index: int) -> Path:

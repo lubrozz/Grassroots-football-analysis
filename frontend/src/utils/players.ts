@@ -1,4 +1,9 @@
-import type { MomentClip, PlayerSnapshot } from "../types";
+import type { MomentClip, PlayerSnapshot, SquadPlayer } from "../types";
+
+/** A player as shown on the frame: with the text written above them. */
+export interface ShownPlayer extends PlayerSnapshot {
+  label: string;
+}
 
 /** The players with the coach's team corrections applied. */
 export function withTeamOverrides(
@@ -24,4 +29,27 @@ export function automaticTeams(clip: MomentClip): Map<number, number | null> {
     }
   }
   return teams;
+}
+
+/** "10 Mads", or just "Mads" for a player without a shirt number. */
+export function squadLabel(player: SquadPlayer): string {
+  return player.number === null ? player.name : `${player.number} ${player.name}`;
+}
+
+/**
+ * Adds the text shown above each player: the squad name the coach gave the track,
+ * or the track ID if the track has no name (or the player was removed from the squad).
+ */
+export function withLabels(
+  players: PlayerSnapshot[],
+  playerNames: Record<number, string>,
+  squadById: Map<string, SquadPlayer>,
+): ShownPlayer[] {
+  return players.map((player) => {
+    const squadPlayer = squadById.get(playerNames[player.track_id]);
+    return {
+      ...player,
+      label: squadPlayer ? squadLabel(squadPlayer) : String(player.track_id),
+    };
+  });
 }

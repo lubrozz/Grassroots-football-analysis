@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent } from "react";
-import { getClipData, momentClipUrl } from "../api";
+import { getClipData, momentClipUrl, getSquad } from "../api";
 import DrawingTools, { type Tool } from "../components/DrawingTools";
 import VideoControls from "../components/VideoControls";
 import type {
   ShapeDrawing,
   MomentClip,
   MomentSnapshot,
-  PlayerSnapshot,
+  SquadPlayer,
   PlayerShapeDrawing,
 } from "../types";
 import {
@@ -28,7 +28,12 @@ import { useAnnotations } from "../hooks/useAnnotations";
 import { exportFileName, exportFrame } from "../utils/exportFrame";
 import { isShownOn } from "../utils/drawings";
 import PlayerPanel from "../components/PlayerPanel";
-import { automaticTeams, withTeamOverrides } from "../utils/players";
+import {
+  automaticTeams,
+  withLabels,
+  withTeamOverrides,
+  type ShownPlayer,
+} from "../utils/players";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
 const TOOL_HINTS: Record<Tool, string> = {
@@ -64,8 +69,10 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   const {
     drawings,
     teamOverrides,
+    playerNames,
     updateDrawings,
     setTeamOverride,
+    setPlayerName,
     loaded: drawingsLoaded,
     status: saveStatus,
     error: saveError,
@@ -75,6 +82,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     null,
   ); // Being clicked together
   const [exportError, setExportError] = useState<string | null>(null);
+  const [squad, setSquad] = useState<SquadPlayer[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -94,6 +102,18 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
       cancelled = true;
     };
   }, [frame_index]);
+
+  // The squad, for giving tracks names. Without it the players just keep their track IDs.
+  useEffect(() => {
+    getSquad()
+      .then((saved) => setSquad(saved.players))
+      .catch(() => setSquad([]));
+  }, []);
+
+  const squadById = useMemo(
+    () => new Map(squad.map((player) => [player.id, player])),
+    [squad],
+  );
 
   // Look up a frame by index instead of searching the list each time
   const framesByIndex = useMemo(
@@ -130,13 +150,17 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     [clip],
   );
 
-  /** The players in the frame the video shows right now, with team corrections. */
-  const playersNow = useCallback((): PlayerSnapshot[] => {
+  /** The players in the frame the video shows right now, with team corrections and names. */
+  const playersNow = useCallback((): ShownPlayer[] => {
     const frameIndex = frameIndexNow();
     if (frameIndex === null) return [];
     const players = framesByIndex.get(frameIndex)?.players ?? [];
-    return withTeamOverrides(players, teamOverrides);
-  }, [frameIndexNow, framesByIndex, teamOverrides]);
+    return withLabels(
+      withTeamOverrides(players, teamOverrides),
+      playerNames,
+      squadById,
+    );
+  }, [frameIndexNow, framesByIndex, teamOverrides, playerNames, squadById]);
 
   // useCallback gives a new function only when its inputs change,
   // which lets the effect below redraw exactly then
@@ -335,12 +359,22 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function clearFrameDrawings() {
     updateDrawings((current) =>
-      current.filter((drawing) => isShownOn(drawing, shownFrameIndex)),
+      current.filter((drawing) => !isShownOn(drawing, shownFrameIndex)),
     );
   }
 
   // The player panel is shown when exactly one player is selected
   const selectedId = selectedIds.size === 1 ? [...selectedIds][0] : null;
+
+  const selectedName =
+    selectedId === null ? undefined : playerNames[selectedId];
+  // Other tracks the coach gave the same name, e.g. after an ID switch
+  const otherTracksWithName = Object.entries(playerNames)
+    .filter(
+      ([trackId, name]) =>
+        name === selectedName && Number(trackId) !== selectedId,
+    )
+    .map(([trackId]) => Number(trackId));
 
   // Export
 
@@ -474,6 +508,12 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           override={teamOverrides[selectedId]}
           onSetTeam={(team) => setTeamOverride(selectedId, team)}
           onReset={() => setTeamOverride(selectedId, undefined)}
+          squad={squad}
+          squadPlayerId={selectedName}
+          otherTracksWithName={otherTracksWithName}
+          onSetName={(squadPlayerId) =>
+            setPlayerName(selectedId, squadPlayerId)
+          }
         />
       )}
       {exportError && (

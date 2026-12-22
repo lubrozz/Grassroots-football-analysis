@@ -1,4 +1,4 @@
-import type { Annotations, AnalysisStatus, MomentInput, MomentSnapshot, MomentClip } from "./types";
+import type { Annotations, AnalysisStatus, MomentInput, MomentSnapshot, MomentClip, Squad } from "./types";
 
 /** Starts analysing the moments in the backend */
 export async function startAnalysis(moments:MomentInput[]): Promise<AnalysisStatus> {
@@ -78,6 +78,27 @@ export async function saveAnnotations(frameIndex: number, annotations: Annotatio
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(annotations),
+    });
+    if (!response.ok) {
+        throw new Error(await errorMessage(response));
+    }
+}
+
+/** The coach's list of players (empty if nothing is saved yet). */
+export async function getSquad(): Promise<Squad> {
+    const response = await fetch("/api/squad");
+    if (!response.ok) {
+        throw new Error(await errorMessage(response));
+    }
+    return response.json();
+}
+
+/** Replaces the saved list of players. */
+export async function saveSquad(squad: Squad): Promise<void> {
+    const response = await fetch("/api/squad", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(squad),
     });
     if (!response.ok) {
         throw new Error(await errorMessage(response));
