@@ -5,12 +5,14 @@ interface StartPageProps {
   onAnalyseTimestamps: () => void;
   onWatchVideo: () => void;
   onViewMoments: () => void;
+  onEditSquad: () => void;
 }
 
 export default function StartPage({
   onAnalyseTimestamps,
   onWatchVideo,
   onViewMoments,
+  onEditSquad,
 }: StartPageProps) {
   return (
     <main className={styles.startPage}>
@@ -33,6 +35,12 @@ export default function StartPage({
           description="Review moments that have already been analysed."
           disclaimer="Open a moment to watch its clip, see the players and draw on paused frames."
           onSelect={onViewMoments}
+        />
+        <OptionCard
+          title="Squad"
+          description="Enter the team's players with names and shirt numbers."
+          disclaimer="Only needed once. The names can then be given to players in every moment."
+          onSelect={onEditSquad}
         />
       </div>
     </main>
