@@ -1,4 +1,4 @@
-import type { AnalysisStatus, MomentInput, MomentSnapshot, MomentClip } from "./types";
+import type { Annotations, AnalysisStatus, Drawing, MomentInput, MomentSnapshot, MomentClip } from "./types";
 
 /** Starts analysing the moments in the backend */
 export async function startAnalysis(moments:MomentInput[]): Promise<AnalysisStatus> {
@@ -61,4 +61,27 @@ export async function getClipData(frameIndex: number): Promise<MomentClip> {
         throw new Error(await errorMessage(response));
     }
     return response.json();
+}
+
+/** The coach's saved drawings on a moment (empty if none are saved yet). */
+export async function getDrawings(frameIndex: number): Promise<Drawing[]> {
+    const response = await fetch(`/api/moments/${frameIndex}/annotations`);
+    if (!response.ok) {
+        throw new Error(await errorMessage(response));
+    }
+    const annotations: Annotations = await response.json();
+    return annotations.drawings;
+}
+
+/** Replaces the saved drawings on a moment. */
+export async function saveDrawings(frameIndex: number, drawings: Drawing[]): Promise<void> {
+    const annotations: Annotations = { drawings };
+    const response = await fetch(`/api/moments/${frameIndex}/annotations`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(annotations),
+    });
+    if (!response.ok) {
+        throw new Error(await errorMessage(response));
+    }
 }

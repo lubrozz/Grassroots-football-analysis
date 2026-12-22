@@ -71,3 +71,8 @@ export interface ArrowDrawing {
 }
 
 export type Drawing = ArrowDrawing // More kinds (lines, shapes) are added here later
+
+// Mirrors Annotations in backend/src/api/annotations.py
+export interface Annotations {
+    drawings: Drawing[]
+}
