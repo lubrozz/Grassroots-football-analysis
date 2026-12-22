@@ -1,7 +1,7 @@
 """The coach's drawings on a moment, saved as JSON next to the moment's other files."""
 
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -21,7 +21,19 @@ class ShapeDrawing(BaseModel):
     to: tuple[float, float]
 
 
-Drawing = ShapeDrawing  # Becomes a union of drawing kinds when more tools are added
+class PlayerShapeDrawing(BaseModel):
+    """
+    Lines between players: a line for two players, a filled shape for three or more.
+    Stored by track ID instead of position, so it follows the players on every frame.
+    """
+
+    id: str
+    kind: Literal["players"]
+    track_ids: list[int] = Field(min_length=2)
+
+
+# "kind" tells Pydantic which of the models a drawing in the JSON is
+Drawing = Annotated[ShapeDrawing | PlayerShapeDrawing, Field(discriminator="kind")]
 
 
 class Annotations(BaseModel):
