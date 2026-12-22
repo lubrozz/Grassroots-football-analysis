@@ -44,6 +44,9 @@ class Annotations(BaseModel):
     # Corrections of the automatic team assignment: track ID -> team 0 or 1,
     # or None for someone who is not a player (e.g. a referee)
     team_overrides: dict[int, Literal[0, 1] | None] = Field(default_factory=dict)
+    # Names given to tracks: track ID -> ID of a player in the squad. Several tracks
+    # can get the same player, which joins them when the tracker switched IDs.
+    player_names: dict[int, str] = Field(default_factory=dict)
 
 
 def load_annotations(path: Path) -> Annotations:

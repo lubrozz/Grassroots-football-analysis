@@ -112,3 +112,19 @@ def test_files_saved_before_team_overrides_still_load(tmp_path: Path) -> None:
 def test_only_teams_0_and_1_are_allowed() -> None:
     with pytest.raises(ValidationError):
         Annotations.model_validate({"team_overrides": {"4": 2}})
+
+
+def test_player_names_survive_save_and_load(tmp_path: Path) -> None:
+    path = tmp_path / "moment_001200_annotations.json"
+    # Tracks 4 and 17 are the same player after an ID switch
+    annotations = Annotations.model_validate({"player_names": {"4": "p1", "17": "p1"}})
+    save_annotations(path, annotations)
+
+    assert load_annotations(path).player_names == {4: "p1", 17: "p1"}
+
+
+def test_files_saved_before_player_names_still_load(tmp_path: Path) -> None:
+    path = tmp_path / "moment_001200_annotations.json"
+    path.write_text(json.dumps({"drawings": [], "team_overrides": {"4": 1}}))
+
+    assert load_annotations(path).player_names == {}
