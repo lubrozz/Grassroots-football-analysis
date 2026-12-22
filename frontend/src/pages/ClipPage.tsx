@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getClipData, momentClipUrl } from "../api";
 import type { MomentClip, MomentSnapshot } from "../types";
 import { frameIndexAt, keyFrameTime } from "../utils/clip";
-import { clearOverlay, drawPlayers } from "../utils/overlay";
+import {
+  clearOverlay,
+  drawOverlay,
+  type OverlayOptions,
+} from "../utils/overlay";
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
 
@@ -17,6 +21,10 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   const [clip, setClip] = useState<MomentClip | null>(null);
   const [clipError, setClipError] = useState<string | null>(null);
+  const [layers, setLayers] = useState<OverlayOptions>({
+    arrows: false,
+    trails: false,
+  });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -61,12 +69,23 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     return canvasRef.current?.getContext("2d") ?? null;
   }
 
-  function drawCurrentFrame() {
+  // useCallback gives a new function only when clip, frames or layers change,
+  // which lets the effect below redraw exactly then
+  const drawCurrentFrame = useCallback(() => {
     const video = videoRef.current;
-    const ctx = overlayContext();
+    const ctx = canvasRef.current?.getContext("2d");
     if (!clip || !video || !ctx) return;
     const frame = framesByIndex.get(frameIndexAt(clip, video.currentTime));
-    drawPlayers(ctx, frame?.players ?? []);
+    drawOverlay(ctx, frame?.players ?? [], layers);
+  }, [clip, framesByIndex, layers]);
+
+  // Redraw the paused frame when a checkbox is toggled
+  useEffect(() => {
+    if (videoRef.current?.paused) drawCurrentFrame();
+  }, [drawCurrentFrame]);
+
+  function toggleLayer(layer: keyof OverlayOptions) {
+    setLayers((current) => ({ ...current, [layer]: !current[layer] }));
   }
 
   function handleSeeked() {
@@ -114,6 +133,26 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           width={frame_width}
           height={frame_height}
         />
+      </div>
+
+      <div className={styles.toolbar}>
+        <label>
+          <input
+            type="checkbox"
+            checked={layers.arrows}
+            onChange={() => toggleLayer("arrows")}
+          />
+          Movement arrows
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={layers.trails}
+            onChange={() => toggleLayer("trails")}
+          />
+          Trails
+        </label>
+        <span className={styles.hint}>Pause the video to see the overlay.</span>
       </div>
 
       {!clip && !clipError && <p className={styles.status}>Loading players…</p>}

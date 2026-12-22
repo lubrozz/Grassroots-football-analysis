@@ -4,37 +4,122 @@ import type { PlayerSnapshot } from "../types";
 // Fixed colours for now; the real jersey colours can come from the backend later.
 const TEAM_COLOURS = ["#f8f9fa", "#e63946"];
 const UNKNOWN_COLOUR = "#ffd166";
+const OUTLINE_COLOUR = "rgba(0, 0, 0, 0.6)"; // Keeps light colours visible on bright grass
+
+const ARROW_SECONDS = 1; // The arrow shows where the player would be in this many seconds
+const MIN_ARROW_LENGTH = 8; // Pixels; shorter arrows are mostly noise from standing still
+const ARROW_HEAD_LENGTH = 14;
+
+/** Which extra layers to draw on top of the rings and IDs. */
+export interface OverlayOptions {
+  arrows: boolean;
+  trails: boolean;
+}
 
 function teamColour(team: number | null): string {
   return team === null ? UNKNOWN_COLOUR : (TEAM_COLOURS[team] ?? UNKNOWN_COLOUR);
 }
 
-/** Draws a ring under each player's feet and their track ID above the head. */
-export function drawPlayers(
+/** Draws everything for one frame. Clears the previous drawing first. */
+export function drawOverlay(
   ctx: CanvasRenderingContext2D,
   players: PlayerSnapshot[],
+  options: OverlayOptions,
 ): void {
   clearOverlay(ctx);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Trails first, so rings, arrows and IDs are drawn on top of them
+  if (options.trails) {
+    for (const player of players) drawTrail(ctx, player);
+  }
   for (const player of players) {
-    const [footX, footY] = player.foot_position;
-    const box = player.bounding_box;
-    const colour = teamColour(player.team);
-
-    // Ring on the ground, like in TV graphics
-    ctx.beginPath();
-    ctx.ellipse(footX, footY, box.width / 2, box.width / 6, 0, 0, 2 * Math.PI);
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Track ID above the head
-    ctx.font = "bold 20px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillStyle = colour;
-    ctx.fillText(String(player.track_id), footX, box.y - 6);
+    drawRing(ctx, player);
+    if (options.arrows) drawArrow(ctx, player);
+    drawId(ctx, player);
   }
 }
 
 export function clearOverlay(ctx: CanvasRenderingContext2D): void {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
+/** Ring on the ground under the player's feet, like in TV graphics. */
+function drawRing(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
+  const [footX, footY] = player.foot_position;
+  const radius = player.bounding_box.width / 2;
+  ctx.beginPath();
+  ctx.ellipse(footX, footY, radius, radius / 3, 0, 0, 2 * Math.PI);
+  strokeWithOutline(ctx, teamColour(player.team), 3);
+}
+
+/** Track ID above the player's head. */
+function drawId(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
+  const [footX] = player.foot_position;
+  ctx.font = "bold 20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = teamColour(player.team);
+  ctx.fillText(String(player.track_id), footX, player.bounding_box.y - 6);
+}
+
+/** Arrow from the feet in the direction the player is moving. */
+function drawArrow(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
+  if (player.movement === null) return; // Too short a track to know
+
+  const [footX, footY] = player.foot_position;
+  const dx = player.movement[0] * ARROW_SECONDS;
+  const dy = player.movement[1] * ARROW_SECONDS;
+  if (Math.hypot(dx, dy) < MIN_ARROW_LENGTH) return;
+
+  const tipX = footX + dx;
+  const tipY = footY + dy;
+  const angle = Math.atan2(dy, dx);
+  const spread = Math.PI / 7; // Half the angle of the arrow head
+
+  ctx.beginPath();
+  ctx.moveTo(footX, footY);
+  ctx.lineTo(tipX, tipY);
+  // The two short lines of the head, pointing back from the tip
+  ctx.moveTo(
+    tipX - ARROW_HEAD_LENGTH * Math.cos(angle - spread),
+    tipY - ARROW_HEAD_LENGTH * Math.sin(angle - spread),
+  );
+  ctx.lineTo(tipX, tipY);
+  ctx.lineTo(
+    tipX - ARROW_HEAD_LENGTH * Math.cos(angle + spread),
+    tipY - ARROW_HEAD_LENGTH * Math.sin(angle + spread),
+  );
+  strokeWithOutline(ctx, teamColour(player.team), 4);
+}
+
+/** Line through the player's earlier foot positions, fading out with age. */
+function drawTrail(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
+  const trail = player.trail; // Newest first, camera motion already removed
+  if (trail.length < 2) return;
+
+  ctx.strokeStyle = teamColour(player.team);
+  ctx.lineWidth = 4;
+  for (let i = 1; i < trail.length; i++) {
+    ctx.globalAlpha = 1 - i / trail.length; // Older segments are more transparent
+    ctx.beginPath();
+    ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
+    ctx.lineTo(trail[i][0], trail[i][1]);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** Strokes the current path twice: a dark, wider line under the coloured one. */
+function strokeWithOutline(
+  ctx: CanvasRenderingContext2D,
+  colour: string,
+  width: number,
+): void {
+  ctx.strokeStyle = OUTLINE_COLOUR;
+  ctx.lineWidth = width + 3;
+  ctx.stroke();
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = width;
+  ctx.stroke();
 }
