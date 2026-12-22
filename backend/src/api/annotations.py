@@ -6,11 +6,14 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-class ArrowDrawing(BaseModel):
-    """An arrow drawn on one frame of the clip. Coordinates are in video pixels."""
+class ShapeDrawing(BaseModel):
+    """
+    A shape dragged from one point to another on one frame of the clip.
+    For an area, the two points are opposite corners. Coordinates are in video pixels.
+    """
 
     id: str
-    kind: Literal["arrow"]
+    kind: Literal["arrow", "line", "area"]
     frame_index: int
     # "from" is a Python keyword, so the field is called from_ in Python
     # and "from" in JSON, matching the frontend
@@ -18,7 +21,7 @@ class ArrowDrawing(BaseModel):
     to: tuple[float, float]
 
 
-Drawing = ArrowDrawing  # Becomes a union of drawing kinds when more tools are added
+Drawing = ShapeDrawing  # Becomes a union of drawing kinds when more tools are added
 
 
 class Annotations(BaseModel):

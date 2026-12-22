@@ -51,3 +51,10 @@ def test_saving_again_replaces_the_drawings(tmp_path: Path) -> None:
 def test_unknown_drawing_kind_is_rejected() -> None:
     with pytest.raises(ValidationError):
         Annotations.model_validate({"drawings": [{**ARROW, "kind": "circle"}]})
+
+
+@pytest.mark.parametrize("kind", ["arrow", "line", "area"])
+def test_every_shape_kind_is_accepted(kind: str) -> None:
+    annotations = Annotations.model_validate({"drawings": [{**ARROW, "kind": kind}]})
+
+    assert annotations.drawings[0].kind == kind
