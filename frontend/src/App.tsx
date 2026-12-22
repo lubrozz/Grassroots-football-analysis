@@ -56,6 +56,7 @@ export default function App() {
           setView("clip");
         }}
         onAnalyseMore={() => setView("timestamps")}
+        onBack={() => setView("start")}
       />
     );
   }
