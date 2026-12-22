@@ -3,7 +3,13 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from src.api.annotations import Annotations, load_annotations, save_annotations
+from src.api.annotations import (
+    Annotations,
+    PlayerShapeDrawing,
+    ShapeDrawing,
+    load_annotations,
+    save_annotations,
+)
 
 ARROW = {
     "id": "a1",
@@ -22,11 +28,11 @@ def test_save_and_load_keep_the_drawings(tmp_path: Path) -> None:
     path = tmp_path / "moment_001200_annotations.json"
     save_annotations(path, Annotations.model_validate({"drawings": [ARROW]}))
 
-    loaded = load_annotations(path)
+    loaded = load_annotations(path).drawings[0]
 
-    assert len(loaded.drawings) == 1
-    assert loaded.drawings[0].from_ == (10.0, 20.0)
-    assert loaded.drawings[0].to == (110.0, 80.0)
+    assert isinstance(loaded, ShapeDrawing)
+    assert loaded.from_ == (10.0, 20.0)
+    assert loaded.to == (110.0, 80.0)
 
 
 def test_saved_file_uses_from_like_the_frontend(tmp_path: Path) -> None:
@@ -51,3 +57,35 @@ def test_saving_again_replaces_the_drawings(tmp_path: Path) -> None:
 def test_unknown_drawing_kind_is_rejected() -> None:
     with pytest.raises(ValidationError):
         Annotations.model_validate({"drawings": [{**ARROW, "kind": "circle"}]})
+
+
+@pytest.mark.parametrize("kind", ["arrow", "line", "area"])
+def test_every_shape_kind_is_accepted(kind: str) -> None:
+    annotations = Annotations.model_validate({"drawings": [{**ARROW, "kind": kind}]})
+
+    assert annotations.drawings[0].kind == kind
+
+
+PLAYERS = {"id": "p1", "kind": "players", "track_ids": [4, 9, 12]}
+
+
+def test_kind_decides_which_drawing_model_is_used() -> None:
+    annotations = Annotations.model_validate({"drawings": [ARROW, PLAYERS]})
+
+    assert isinstance(annotations.drawings[0], ShapeDrawing)
+    assert isinstance(annotations.drawings[1], PlayerShapeDrawing)
+
+
+def test_player_shape_needs_at_least_two_players() -> None:
+    with pytest.raises(ValidationError):
+        Annotations.model_validate({"drawings": [{**PLAYERS, "track_ids": [4]}]})
+
+
+def test_player_shape_survives_save_and_load(tmp_path: Path) -> None:
+    path = tmp_path / "moment_001200_annotations.json"
+    save_annotations(path, Annotations.model_validate({"drawings": [PLAYERS]}))
+
+    loaded = load_annotations(path).drawings[0]
+
+    assert isinstance(loaded, PlayerShapeDrawing)
+    assert loaded.track_ids == [4, 9, 12]

@@ -1,4 +1,4 @@
-import type { Drawing, PlayerSnapshot } from "../types";
+import type { Drawing, PlayerShapeDrawing, PlayerSnapshot, ShapeDrawing } from "../types";
 
 // Team 0 is the lighter jersey cluster (see TeamClassifier.fit).
 // Fixed colours for now; the real jersey colours can come from the backend later.
@@ -7,6 +7,7 @@ const UNKNOWN_COLOUR = "#ffd166";
 const SELECTED_COLOUR = "#00e5ff";
 const DIMMED_ALPHA = 0.35; // Players who are not selected, while someone is selected
 const DRAWING_COLOUR = "#ff9f1c"; // Coach drawings, distinct from team and selection colours
+const AREA_FILL = "rgba(255, 159, 28, 0.25)"; // The drawing colour, see-through
 const OUTLINE_COLOUR = "rgba(0, 0, 0, 0.6)"; // Keeps light colours visible on bright grass
 
 const ARROW_SECONDS = 1; // The arrow shows where the player would be in this many seconds
@@ -57,7 +58,10 @@ export function drawOverlay(
     drawId(ctx, player);
   }
   ctx.globalAlpha = 1;
-  for (const drawing of drawings) drawDrawing(ctx, drawing);
+  for (const drawing of drawings) {
+  if (drawing.kind === "players") drawPlayerShape(ctx, drawing, players);
+  else drawDrawing(ctx, drawing);
+}
 }
 
 export function clearOverlay(ctx: CanvasRenderingContext2D): void {
@@ -104,12 +108,71 @@ function drawArrow(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void 
   strokeWithOutline(ctx, teamColour(player.team), 4);
 }
 
-/** One drawing made by the coach. */
-function drawDrawing(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
+/**
+ * Lines through the players' feet in this frame, filled when there are three or more.
+ * Players missing from the frame (lost track, ID switch) are skipped.
+ */
+function drawPlayerShape(
+  ctx: CanvasRenderingContext2D,
+  drawing: PlayerShapeDrawing,
+  players: PlayerSnapshot[],
+): void {
+  const feet = drawing.track_ids
+    .map((trackId) => players.find((player) => player.track_id === trackId))
+    .filter((player) => player !== undefined)
+    .map((player) => player.foot_position);
+  if (feet.length < 2) return; // Nothing to connect in this frame
+
+  ctx.beginPath();
+  ctx.moveTo(feet[0][0], feet[0][1]);
+  for (const [x, y] of feet.slice(1)) ctx.lineTo(x, y);
+  if (feet.length >= 3) {
+    ctx.closePath(); // Back to the first player
+    ctx.fillStyle = AREA_FILL;
+    ctx.fill();
+  }
+  strokeWithOutline(ctx, DRAWING_COLOUR, 4);
+
+  // A dot on each player, so the corners are easy to see
+  for (const [x, y] of feet) {
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, 2 * Math.PI);
+    ctx.fillStyle = DRAWING_COLOUR;
+    ctx.fill();
+  }
+}
+
+/** One shape dragged by the coach. */
+function drawDrawing(ctx: CanvasRenderingContext2D, drawing: ShapeDrawing): void {
+  const [fromX, fromY] = drawing.from;
+  const [toX, toY] = drawing.to;
+
   switch (drawing.kind) {
     case "arrow":
       arrowPath(ctx, drawing.from, drawing.to, ARROW_HEAD_LENGTH * 1.5);
       strokeWithOutline(ctx, DRAWING_COLOUR, 6);
+      break;
+    case "line":
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      strokeWithOutline(ctx, DRAWING_COLOUR, 6);
+      break;
+    case "area":
+      // An ellipse that fits in the box between the two corners
+      ctx.beginPath();
+      ctx.ellipse(
+        (fromX + toX) / 2,
+        (fromY + toY) / 2,
+        Math.abs(toX - fromX) / 2,
+        Math.abs(toY - fromY) / 2,
+        0,
+        0,
+        2 * Math.PI,
+      );
+      ctx.fillStyle = AREA_FILL;
+      ctx.fill();
+      strokeWithOutline(ctx, DRAWING_COLOUR, 4);
       break;
   }
 }
