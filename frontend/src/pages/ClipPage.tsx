@@ -72,6 +72,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     playerNames,
     updateDrawings,
     setTeamOverride,
+    setPlayerName,
     loaded: drawingsLoaded,
     status: saveStatus,
     error: saveError,
@@ -358,12 +359,22 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function clearFrameDrawings() {
     updateDrawings((current) =>
-      current.filter((drawing) => isShownOn(drawing, shownFrameIndex)),
+      current.filter((drawing) => !isShownOn(drawing, shownFrameIndex)),
     );
   }
 
   // The player panel is shown when exactly one player is selected
   const selectedId = selectedIds.size === 1 ? [...selectedIds][0] : null;
+
+  const selectedName =
+    selectedId === null ? undefined : playerNames[selectedId];
+  // Other tracks the coach gave the same name, e.g. after an ID switch
+  const otherTracksWithName = Object.entries(playerNames)
+    .filter(
+      ([trackId, name]) =>
+        name === selectedName && Number(trackId) !== selectedId,
+    )
+    .map(([trackId]) => Number(trackId));
 
   // Export
 
@@ -497,6 +508,12 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           override={teamOverrides[selectedId]}
           onSetTeam={(team) => setTeamOverride(selectedId, team)}
           onReset={() => setTeamOverride(selectedId, undefined)}
+          squad={squad}
+          squadPlayerId={selectedName}
+          otherTracksWithName={otherTracksWithName}
+          onSetName={(squadPlayerId) =>
+            setPlayerName(selectedId, squadPlayerId)
+          }
         />
       )}
       {exportError && (

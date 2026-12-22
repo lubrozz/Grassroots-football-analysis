@@ -67,16 +67,16 @@ export function useAnnotations(momentFrameIndex: number) {
   );
 
   /** Gives a track a squad player's name; undefined removes the name. */
-const setPlayerName = useCallback(
-  (trackId: number, squadPlayerId: string | undefined) =>
-    update((current) => {
-      const names = { ...current.player_names };
-      if (squadPlayerId === undefined) delete names[trackId];
-      else names[trackId] = squadPlayerId;
-      return { ...current, player_names: names };
-    }),
-  [update],
-);
+  const setPlayerName = useCallback(
+    (trackId: number, squadPlayerId: string | undefined) =>
+      update((current) => {
+        const names = { ...current.player_names };
+        if (squadPlayerId === undefined) delete names[trackId];
+        else names[trackId] = squadPlayerId;
+        return { ...current, player_names: names };
+      }),
+    [update],
+  );
 
   // Save after every change (not after loading, when the count is still 0)
   useEffect(() => {
