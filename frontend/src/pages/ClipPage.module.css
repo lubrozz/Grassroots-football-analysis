@@ -1,3 +1,7 @@
+.page {
+  max-width: 1400px; /* Wider than the other pages; the class beats the global main rule in index.css */
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -15,9 +19,29 @@
   color: #555;
 }
 
+.player {
+  position: relative; /* The overlay is placed relative to this box */
+}
+
 .video {
   display: block;
   width: 100%;
   height: auto; /* Keeps the aspect ratio from the width/height attributes */
   background: black;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* Clicks go through to the video controls */
+}
+
+.status {
+  color: #555;
+}
+
+.error {
+  color: #b00020;
 }
