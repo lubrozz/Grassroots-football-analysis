@@ -93,6 +93,9 @@ export interface Annotations {
     // someone who is not a player (e.g. a referee). JSON keys arrive as text,
     // but JavaScript looks up obj[4] and obj["4"] the same way.
     team_overrides: Record<number, number | null>
+    // Names given to tracks: track ID -> ID of a player in the squad. Several tracks
+    // can get the same player, which joins them when the tracker switched IDs.
+    player_names: Record<number, string>
 }
 
 // Mirror the models in backend/src/api/squad.py

@@ -4,7 +4,7 @@ import type { Annotations, Drawing } from "../types";
 
 export type SaveStatus = "loading" | "saved" | "saving" | "error";
 
-const EMPTY: Annotations = { drawings: [], team_overrides: {} };
+const EMPTY: Annotations = { drawings: [], team_overrides: {}, player_names: {} };
 
 /**
  * Everything the coach adds to one moment: loaded from the backend, and saved
@@ -66,6 +66,18 @@ export function useAnnotations(momentFrameIndex: number) {
     [update],
   );
 
+  /** Gives a track a squad player's name; undefined removes the name. */
+const setPlayerName = useCallback(
+  (trackId: number, squadPlayerId: string | undefined) =>
+    update((current) => {
+      const names = { ...current.player_names };
+      if (squadPlayerId === undefined) delete names[trackId];
+      else names[trackId] = squadPlayerId;
+      return { ...current, player_names: names };
+    }),
+  [update],
+);
+
   // Save after every change (not after loading, when the count is still 0)
   useEffect(() => {
     if (changeCount === 0) return;
@@ -91,8 +103,10 @@ export function useAnnotations(momentFrameIndex: number) {
   return {
     drawings: annotations.drawings,
     teamOverrides: annotations.team_overrides,
+    playerNames: annotations.player_names,
     updateDrawings,
     setTeamOverride,
+    setPlayerName,
     loaded,
     status,
     error,
