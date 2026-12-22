@@ -4,6 +4,8 @@ import type { PlayerSnapshot } from "../types";
 // Fixed colours for now; the real jersey colours can come from the backend later.
 const TEAM_COLOURS = ["#f8f9fa", "#e63946"];
 const UNKNOWN_COLOUR = "#ffd166";
+const SELECTED_COLOUR = "#00e5ff";
+const DIMMED_ALPHA = 0.35; // Players who are not selected, while someone is selected
 const OUTLINE_COLOUR = "rgba(0, 0, 0, 0.6)"; // Keeps light colours visible on bright grass
 
 const ARROW_SECONDS = 1; // The arrow shows where the player would be in this many seconds
@@ -20,25 +22,38 @@ function teamColour(team: number | null): string {
   return team === null ? UNKNOWN_COLOUR : (TEAM_COLOURS[team] ?? UNKNOWN_COLOUR);
 }
 
-/** Draws everything for one frame. Clears the previous drawing first. */
+/**
+ * Draws everything for one frame. Clears the previous drawing first.
+ * While players are selected, the others are drawn faded.
+ */
 export function drawOverlay(
   ctx: CanvasRenderingContext2D,
   players: PlayerSnapshot[],
   options: OverlayOptions,
+  selected: ReadonlySet<number>,
 ): void {
   clearOverlay(ctx);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
+  const alphaFor = (player: PlayerSnapshot) =>
+    selected.size === 0 || selected.has(player.track_id) ? 1 : DIMMED_ALPHA;
+
   // Trails first, so rings, arrows and IDs are drawn on top of them
   if (options.trails) {
-    for (const player of players) drawTrail(ctx, player);
+    for (const player of players) {
+      ctx.globalAlpha = alphaFor(player);
+      drawTrail(ctx, player);
+    }
   }
   for (const player of players) {
+    ctx.globalAlpha = alphaFor(player);
+    if (selected.has(player.track_id)) drawSelection(ctx, player);
     drawRing(ctx, player);
     if (options.arrows) drawArrow(ctx, player);
     drawId(ctx, player);
   }
+  ctx.globalAlpha = 1;
 }
 
 export function clearOverlay(ctx: CanvasRenderingContext2D): void {
@@ -52,6 +67,15 @@ function drawRing(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
   ctx.beginPath();
   ctx.ellipse(footX, footY, radius, radius / 3, 0, 0, 2 * Math.PI);
   strokeWithOutline(ctx, teamColour(player.team), 3);
+}
+
+/** A wider ring in a highlight colour around the normal ring. */
+function drawSelection(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
+  const [footX, footY] = player.foot_position;
+  const radius = player.bounding_box.width / 2 + 8;
+  ctx.beginPath();
+  ctx.ellipse(footX, footY, radius, radius / 3, 0, 0, 2 * Math.PI);
+  strokeWithOutline(ctx, SELECTED_COLOUR, 4);
 }
 
 /** Track ID above the player's head. */
@@ -98,16 +122,17 @@ function drawTrail(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void 
   const trail = player.trail; // Newest first, camera motion already removed
   if (trail.length < 2) return;
 
+  const playerAlpha = ctx.globalAlpha; // Lower when the player is faded out
   ctx.strokeStyle = teamColour(player.team);
   ctx.lineWidth = 4;
   for (let i = 1; i < trail.length; i++) {
-    ctx.globalAlpha = 1 - i / trail.length; // Older segments are more transparent
+    ctx.globalAlpha = playerAlpha * (1 - i / trail.length); // Older segments are more transparent
     ctx.beginPath();
     ctx.moveTo(trail[i - 1][0], trail[i - 1][1]);
     ctx.lineTo(trail[i][0], trail[i][1]);
     ctx.stroke();
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = playerAlpha;
 }
 
 /** Strokes the current path twice: a dark, wider line under the coloured one. */
