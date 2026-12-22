@@ -7,6 +7,7 @@ import type { MomentInput, MomentSnapshot } from "./types";
 import { useCallback, useState } from "react";
 import { startAnalysis } from "./api";
 import ClipPage from "./pages/ClipPage";
+import SquadPage from "./pages/SquadPage";
 
 type View =
   | "start"
@@ -14,7 +15,8 @@ type View =
   | "processing"
   | "moments"
   | "clip"
-  | "watch";
+  | "watch"
+  | "squad";
 
 export default function App() {
   const [view, setView] = useState<View>("start");
@@ -70,6 +72,9 @@ export default function App() {
       <ClipPage snapshot={selectedMoment} onBack={() => setView("moments")} />
     );
   }
+  if (view === "squad") {
+    return <SquadPage onBack={() => setView("start")} />;
+  }
   if (view === "watch") {
     return <Placeholder title="Watch video" onBack={() => setView("start")} />;
   }
@@ -79,6 +84,7 @@ export default function App() {
       onAnalyseTimestamps={() => setView("timestamps")}
       onWatchVideo={() => setView("watch")}
       onViewMoments={() => setView("moments")}
+      onEditSquad={() => setView("squad")}
     />
   );
 }

@@ -12,6 +12,9 @@ INPUT_DIR = DATA_DIR / "input"
 OUTPUT_DIR = DATA_DIR / "output"
 
 MODEL_DIR = PROJECT_ROOT / "models"
+SQUAD_FILE = (
+    OUTPUT_DIR / "squad.json"
+)  # The coach's players; in output/, so names are never committed
 
 #
 # YOLO

@@ -1,4 +1,5 @@
 import type { Drawing, PlayerShapeDrawing, PlayerSnapshot, ShapeDrawing } from "../types";
+import type { ShownPlayer } from "./players";
 
 // Team 0 is the lighter jersey cluster (see TeamClassifier.fit).
 // Fixed colours for now; the real jersey colours can come from the backend later.
@@ -31,7 +32,7 @@ export function teamColour(team: number | null): string {
  */
 export function drawOverlay(
   ctx: CanvasRenderingContext2D,
-  players: PlayerSnapshot[],
+  players: ShownPlayer[],
   options: OverlayOptions,
   selected: ReadonlySet<number>,
   drawings: Drawing[],
@@ -86,13 +87,17 @@ function drawSelection(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): v
   strokeWithOutline(ctx, SELECTED_COLOUR, 4);
 }
 
-/** Track ID above the player's head. */
-function drawId(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void {
+/** The player's name, or track ID if unnamed, above the head. */
+function drawId(ctx: CanvasRenderingContext2D, player: ShownPlayer): void {
   const [footX] = player.foot_position;
   ctx.font = "bold 20px sans-serif";
   ctx.textAlign = "center";
   ctx.fillStyle = teamColour(player.team);
-  ctx.fillText(String(player.track_id), footX, player.bounding_box.y - 6);
+  // A dark edge around the letters keeps names readable on bright grass
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = OUTLINE_COLOUR;
+  ctx.strokeText(player.label, footX, player.bounding_box.y - 6);
+  ctx.fillText(player.label, footX, player.bounding_box.y - 6);
 }
 
 /** Arrow from the feet in the direction the player is moving. */
