@@ -7,6 +7,7 @@ const UNKNOWN_COLOUR = "#ffd166";
 const SELECTED_COLOUR = "#00e5ff";
 const DIMMED_ALPHA = 0.35; // Players who are not selected, while someone is selected
 const DRAWING_COLOUR = "#ff9f1c"; // Coach drawings, distinct from team and selection colours
+const AREA_FILL = "rgba(255, 159, 28, 0.25)"; // The drawing colour, see-through
 const OUTLINE_COLOUR = "rgba(0, 0, 0, 0.6)"; // Keeps light colours visible on bright grass
 
 const ARROW_SECONDS = 1; // The arrow shows where the player would be in this many seconds
@@ -106,10 +107,35 @@ function drawArrow(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void 
 
 /** One drawing made by the coach. */
 function drawDrawing(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
+  const [fromX, fromY] = drawing.from;
+  const [toX, toY] = drawing.to;
+
   switch (drawing.kind) {
     case "arrow":
       arrowPath(ctx, drawing.from, drawing.to, ARROW_HEAD_LENGTH * 1.5);
       strokeWithOutline(ctx, DRAWING_COLOUR, 6);
+      break;
+    case "line":
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      strokeWithOutline(ctx, DRAWING_COLOUR, 6);
+      break;
+    case "area":
+      // An ellipse that fits in the box between the two corners
+      ctx.beginPath();
+      ctx.ellipse(
+        (fromX + toX) / 2,
+        (fromY + toY) / 2,
+        Math.abs(toX - fromX) / 2,
+        Math.abs(toY - fromY) / 2,
+        0,
+        0,
+        2 * Math.PI,
+      );
+      ctx.fillStyle = AREA_FILL;
+      ctx.fill();
+      strokeWithOutline(ctx, DRAWING_COLOUR, 4);
       break;
   }
 }

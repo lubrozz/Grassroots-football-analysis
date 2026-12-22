@@ -62,15 +62,18 @@ export interface MomentClip {
 }
 
 // Drawings the coach adds on a paused frame (coordinates in video pixels)
-export interface ArrowDrawing {
+export type ShapeKind = "arrow" | "line" | "area"
+
+/** A shape dragged from one point to another. For an area, the points are opposite corners. */
+export interface ShapeDrawing {
     id: string
-    kind: "arrow"
+    kind: ShapeKind
     frame_index: number // The frame the drawing belongs to
     from: [number, number]
     to: [number, number]
 }
 
-export type Drawing = ArrowDrawing // More kinds (lines, shapes) are added here later
+export type Drawing = ShapeDrawing // Other kinds of drawings (e.g. text) are added here later
 
 // Mirrors Annotations in backend/src/api/annotations.py
 export interface Annotations {
