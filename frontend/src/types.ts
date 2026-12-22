@@ -94,3 +94,14 @@ export interface Annotations {
     // but JavaScript looks up obj[4] and obj["4"] the same way.
     team_overrides: Record<number, number | null>
 }
+
+// Mirror the models in backend/src/api/squad.py
+export interface SquadPlayer {
+    id: string
+    name: string
+    number: number | null // Shirt number, if known
+}
+
+export interface Squad {
+    players: SquadPlayer[]
+}
