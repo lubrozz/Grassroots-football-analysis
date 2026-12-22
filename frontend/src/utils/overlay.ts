@@ -1,4 +1,4 @@
-import type { PlayerSnapshot } from "../types";
+import type { Drawing, PlayerSnapshot } from "../types";
 
 // Team 0 is the lighter jersey cluster (see TeamClassifier.fit).
 // Fixed colours for now; the real jersey colours can come from the backend later.
@@ -6,6 +6,7 @@ const TEAM_COLOURS = ["#f8f9fa", "#e63946"];
 const UNKNOWN_COLOUR = "#ffd166";
 const SELECTED_COLOUR = "#00e5ff";
 const DIMMED_ALPHA = 0.35; // Players who are not selected, while someone is selected
+const DRAWING_COLOUR = "#ff9f1c"; // Coach drawings, distinct from team and selection colours
 const OUTLINE_COLOUR = "rgba(0, 0, 0, 0.6)"; // Keeps light colours visible on bright grass
 
 const ARROW_SECONDS = 1; // The arrow shows where the player would be in this many seconds
@@ -25,12 +26,14 @@ function teamColour(team: number | null): string {
 /**
  * Draws everything for one frame. Clears the previous drawing first.
  * While players are selected, the others are drawn faded.
+ * The coach's drawings are drawn last, on top of everything.
  */
 export function drawOverlay(
   ctx: CanvasRenderingContext2D,
   players: PlayerSnapshot[],
   options: OverlayOptions,
   selected: ReadonlySet<number>,
+  drawings: Drawing[],
 ): void {
   clearOverlay(ctx);
   ctx.lineCap = "round";
@@ -54,6 +57,7 @@ export function drawOverlay(
     drawId(ctx, player);
   }
   ctx.globalAlpha = 1;
+  for (const drawing of drawings) drawDrawing(ctx, drawing);
 }
 
 export function clearOverlay(ctx: CanvasRenderingContext2D): void {
@@ -98,6 +102,16 @@ function drawArrow(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void 
 
   arrowPath(ctx, [footX, footY], [footX + dx, footY + dy], ARROW_HEAD_LENGTH);
   strokeWithOutline(ctx, teamColour(player.team), 4);
+}
+
+/** One drawing made by the coach. */
+function drawDrawing(ctx: CanvasRenderingContext2D, drawing: Drawing): void {
+  switch (drawing.kind) {
+    case "arrow":
+      arrowPath(ctx, drawing.from, drawing.to, ARROW_HEAD_LENGTH * 1.5);
+      strokeWithOutline(ctx, DRAWING_COLOUR, 6);
+      break;
+  }
 }
 
 /** Builds the path of a line with an arrow head at `to`. Stroke it afterwards. */

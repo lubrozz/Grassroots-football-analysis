@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import { getClipData, momentClipUrl } from "../api";
+import DrawingTools, { type Tool } from "../components/DrawingTools";
 import VideoControls from "../components/VideoControls";
-import type { MomentClip, MomentSnapshot, PlayerSnapshot } from "../types";
+import type {
+  Drawing,
+  MomentClip,
+  MomentSnapshot,
+  PlayerSnapshot,
+} from "../types";
 import {
   frameIndexAt,
   frameTime,
@@ -17,6 +23,8 @@ import {
 } from "../utils/overlay";
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
+
+const MIN_DRAWING_LENGTH = 10; // Video pixels
 
 interface ClipPageProps {
   snapshot: MomentSnapshot;
@@ -39,6 +47,9 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   const [paused, setPaused] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [tool, setTool] = useState<Tool>("select");
+  const [drawings, setDrawings] = useState<Drawing[]>([]);
+  const [draft, setDraft] = useState<Drawing | null>(null); // Being drawn right now
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -81,23 +92,34 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     if (clip) video.currentTime = keyFrameTime(clip);
   }
 
+  /** The frame the video shows right now, or null before the clip data is loaded. */
+  const frameIndexNow = useCallback((): number | null => {
+    const video = videoRef.current;
+    if (!clip || !video) return null;
+    return frameIndexAt(clip, video.currentTime);
+  }, [clip]);
+
   /** The players in the frame the video shows right now. */
   const playersNow = useCallback((): PlayerSnapshot[] => {
-    const video = videoRef.current;
-    if (!clip || !video) return [];
-    return (
-      framesByIndex.get(frameIndexAt(clip, video.currentTime))?.players ?? []
-    );
-  }, [clip, framesByIndex]);
+    const frameIndex = frameIndexNow();
+    if (frameIndex === null) return [];
+    return framesByIndex.get(frameIndex)?.players ?? [];
+  }, [frameIndexNow, framesByIndex]);
 
   // useCallback gives a new function only when its inputs change,
   // which lets the effect below redraw exactly then
   const drawCurrentFrame = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) drawOverlay(ctx, playersNow(), layers, selectedIds);
-  }, [playersNow, layers, selectedIds]);
+    if (!ctx) return;
+    const frameIndex = frameIndexNow();
+    const shown = drawings.filter(
+      (drawing) => drawing.frame_index === frameIndex,
+    );
+    if (draft) shown.push(draft);
+    drawOverlay(ctx, playersNow(), layers, selectedIds, shown);
+  }, [frameIndexNow, playersNow, layers, selectedIds, drawings, draft]);
 
-  // Redraw the paused frame when a layer or the selection changes
+  // Redraw the paused frame when a layer, the selection or a drawing changes
   useEffect(() => {
     if (videoRef.current?.paused) drawCurrentFrame();
   }, [drawCurrentFrame]);
@@ -156,7 +178,17 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     seek(keyFrameTime(clip));
   }
 
-  // Selection
+  // Clicks and drags on the frame
+
+  /** Where the mouse is, in video pixels. The canvas is shown smaller than its pixel size. */
+  function videoPoint(event: MouseEvent<HTMLCanvasElement>): [number, number] {
+    const canvas = event.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    return [
+      ((event.clientX - rect.left) * canvas.width) / rect.width,
+      ((event.clientY - rect.top) * canvas.height) / rect.height,
+    ];
+  }
 
   function handleCanvasClick(event: MouseEvent<HTMLCanvasElement>) {
     const video = videoRef.current;
@@ -165,13 +197,9 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
       video.pause(); // A click while playing pauses, like on most video sites
       return;
     }
+    if (tool !== "select") return; // Drawing tools use the pointer events below
 
-    // The canvas is shown smaller than its pixel size, so scale the click
-    const canvas = event.currentTarget;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) * canvas.width) / rect.width;
-    const y = ((event.clientY - rect.top) * canvas.height) / rect.height;
-
+    const [x, y] = videoPoint(event);
     const trackId = playerAt(playersNow(), x, y);
     setSelectedIds((current) => {
       if (trackId === null) return new Set(); // Click on the pitch: clear
@@ -180,6 +208,62 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
       else next.add(trackId);
       return next;
     });
+  }
+
+  function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
+    const frameIndex = frameIndexNow();
+    if (tool !== "arrow" || !videoRef.current?.paused || frameIndex === null)
+      return;
+    // Keep receiving moves even if the mouse leaves the canvas while dragging
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = videoPoint(event);
+    setDraft({
+      id: crypto.randomUUID(),
+      kind: "arrow",
+      frame_index: frameIndex,
+      from: point,
+      to: point,
+    });
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLCanvasElement>) {
+    if (!draft) return;
+    const point = videoPoint(event);
+    setDraft((current) => current && { ...current, to: point });
+  }
+
+  function handlePointerUp() {
+    if (!draft) return;
+    const [fromX, fromY] = draft.from;
+    const [toX, toY] = draft.to;
+    // A click without dragging would give an arrow too small to see
+    if (Math.hypot(toX - fromX, toY - fromY) >= MIN_DRAWING_LENGTH) {
+      setDrawings((current) => [...current, draft]);
+    }
+    setDraft(null);
+  }
+
+  // Undo and clear only touch the frame that is shown
+  const shownFrameIndex = clip ? frameIndexAt(clip, currentTime) : null;
+  const shownDrawingCount = drawings.filter(
+    (drawing) => drawing.frame_index === shownFrameIndex,
+  ).length;
+
+  function undoDrawing() {
+    setDrawings((current) => {
+      const last = current.findLastIndex(
+        (drawing) => drawing.frame_index === shownFrameIndex,
+      );
+      return last === -1
+        ? current
+        : current.filter((_, index) => index !== last);
+    });
+  }
+
+  function clearFrameDrawings() {
+    setDrawings((current) =>
+      current.filter((drawing) => drawing.frame_index !== shownFrameIndex),
+    );
   }
 
   return (
@@ -218,7 +302,11 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           className={styles.overlay}
           width={frame_width}
           height={frame_height}
+          data-tool={tool}
           onClick={handleCanvasClick}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
         />
       </div>
 
@@ -232,6 +320,14 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
         onSeek={seek}
         onStep={step}
         onJumpToMoment={jumpToMoment}
+      />
+
+      <DrawingTools
+        tool={tool}
+        onToolChange={setTool}
+        drawingCount={shownDrawingCount}
+        onUndo={undoDrawing}
+        onClear={clearFrameDrawings}
       />
 
       <div className={styles.toolbar}>
@@ -260,9 +356,11 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
           </span>
         )}
         <span className={styles.hint}>
-          {paused
-            ? "Click a player to select them."
-            : "Pause to see the overlay."}
+          {!paused
+            ? "Pause to see the overlay."
+            : tool === "select"
+              ? "Click a player to select them."
+              : "Drag on the frame to draw an arrow."}
         </span>
       </div>
 
