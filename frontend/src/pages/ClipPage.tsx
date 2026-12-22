@@ -24,6 +24,7 @@ import {
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
 import { useDrawings } from "../hooks/useDrawings";
+import { exportFileName, exportFrame } from "../utils/exportFrame";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
 
@@ -57,6 +58,7 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     error: saveError,
   } = useDrawings(frame_index);
   const [draft, setDraft] = useState<Drawing | null>(null); // Being drawn right now
+  const [exportError, setExportError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -274,6 +276,24 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     );
   }
 
+  // Export
+
+  async function handleExport() {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas || !clip) return;
+    setExportError(null);
+    try {
+      const fileName = exportFileName(
+        timestamp,
+        matchTime(clip, video.currentTime),
+      );
+      await exportFrame(video, canvas, fileName);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   return (
     <main className={styles.page}>
       <div className={styles.header}>
@@ -365,6 +385,14 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
             </button>
           </span>
         )}
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={!paused || !clip}
+          title="Save the paused frame with the overlay as an image"
+        >
+          Export frame (PNG)
+        </button>
         <span className={styles.hint}>
           {!paused
             ? "Pause to see the overlay."
@@ -373,7 +401,11 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
               : "Drag on the frame to draw an arrow."}
         </span>
       </div>
-
+      {exportError && (
+        <p className={styles.error}>
+          Could not export the frame: {exportError}
+        </p>
+      )}
       {!clip && !clipError && <p className={styles.status}>Loading players…</p>}
       {clipError && (
         <p className={styles.error}>
