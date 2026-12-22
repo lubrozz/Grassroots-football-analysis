@@ -96,25 +96,33 @@ function drawArrow(ctx: CanvasRenderingContext2D, player: PlayerSnapshot): void 
   const dy = player.movement[1] * ARROW_SECONDS;
   if (Math.hypot(dx, dy) < MIN_ARROW_LENGTH) return;
 
-  const tipX = footX + dx;
-  const tipY = footY + dy;
-  const angle = Math.atan2(dy, dx);
+  arrowPath(ctx, [footX, footY], [footX + dx, footY + dy], ARROW_HEAD_LENGTH);
+  strokeWithOutline(ctx, teamColour(player.team), 4);
+}
+
+/** Builds the path of a line with an arrow head at `to`. Stroke it afterwards. */
+function arrowPath(
+  ctx: CanvasRenderingContext2D,
+  [fromX, fromY]: [number, number],
+  [toX, toY]: [number, number],
+  headLength: number,
+): void {
+  const angle = Math.atan2(toY - fromY, toX - fromX);
   const spread = Math.PI / 7; // Half the angle of the arrow head
 
   ctx.beginPath();
-  ctx.moveTo(footX, footY);
-  ctx.lineTo(tipX, tipY);
+  ctx.moveTo(fromX, fromY);
+  ctx.lineTo(toX, toY);
   // The two short lines of the head, pointing back from the tip
   ctx.moveTo(
-    tipX - ARROW_HEAD_LENGTH * Math.cos(angle - spread),
-    tipY - ARROW_HEAD_LENGTH * Math.sin(angle - spread),
+    toX - headLength * Math.cos(angle - spread),
+    toY - headLength * Math.sin(angle - spread),
   );
-  ctx.lineTo(tipX, tipY);
+  ctx.lineTo(toX, toY);
   ctx.lineTo(
-    tipX - ARROW_HEAD_LENGTH * Math.cos(angle + spread),
-    tipY - ARROW_HEAD_LENGTH * Math.sin(angle + spread),
+    toX - headLength * Math.cos(angle + spread),
+    toY - headLength * Math.sin(angle + spread),
   );
-  strokeWithOutline(ctx, teamColour(player.team), 4);
 }
 
 /** Line through the player's earlier foot positions, fading out with age. */
