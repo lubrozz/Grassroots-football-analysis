@@ -1,0 +1,42 @@
+.panel {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+}
+
+.panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.row button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.active {
+  border-color: #00a3b8; /* Close to the selection colour on the video */
+  font-weight: bold;
+}
+
+.swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.4); /* Keeps the light team colour visible */
+}
+
+.note {
+  margin: 0.5rem 0 0;
+  color: #555;
+  font-size: 0.9rem;
+}

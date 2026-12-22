@@ -20,7 +20,7 @@ export interface OverlayOptions {
   trails: boolean;
 }
 
-function teamColour(team: number | null): string {
+export function teamColour(team: number | null): string {
   return team === null ? UNKNOWN_COLOUR : (TEAM_COLOURS[team] ?? UNKNOWN_COLOUR);
 }
 
