@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
+from src.api.storage import write_text_atomic
 
 
 class ShapeDrawing(BaseModel):
@@ -64,13 +65,8 @@ def save_annotations(path: Path, annotations: Annotations) -> None:
     """
     Writes the annotations of a moment, replacing what was saved before.
 
-    The file is written under a temporary name first and then renamed. Renaming
-    replaces the old file in one step, so a crash halfway never leaves a broken file.
-
     Args:
         path (Path): The moment's annotations file.
         annotations (Annotations): The annotations to save.
     """
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(annotations.model_dump_json(by_alias=True))
-    temporary.replace(path)
+    write_text_atomic(path, annotations.model_dump_json(by_alias=True))
