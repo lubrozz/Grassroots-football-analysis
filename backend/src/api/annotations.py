@@ -40,6 +40,9 @@ class Annotations(BaseModel):
     """Everything the coach has added to one moment."""
 
     drawings: list[Drawing] = Field(default_factory=list)
+    # Corrections of the automatic team assignment: track ID -> team 0 or 1,
+    # or None for someone who is not a player (e.g. a referee)
+    team_overrides: dict[int, Literal[0, 1] | None] = Field(default_factory=dict)
 
 
 def load_annotations(path: Path) -> Annotations:

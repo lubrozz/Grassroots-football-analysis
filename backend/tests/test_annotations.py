@@ -89,3 +89,26 @@ def test_player_shape_survives_save_and_load(tmp_path: Path) -> None:
 
     assert isinstance(loaded, PlayerShapeDrawing)
     assert loaded.track_ids == [4, 9, 12]
+
+
+def test_team_overrides_survive_save_and_load(tmp_path: Path) -> None:
+    path = tmp_path / "moment_001200_annotations.json"
+    annotations = Annotations.model_validate({"team_overrides": {"4": 1, "9": None}})
+    save_annotations(path, annotations)
+
+    loaded = load_annotations(path)
+
+    # JSON keys are always text; Pydantic turns them back into track IDs
+    assert loaded.team_overrides == {4: 1, 9: None}
+
+
+def test_files_saved_before_team_overrides_still_load(tmp_path: Path) -> None:
+    path = tmp_path / "moment_001200_annotations.json"
+    path.write_text(json.dumps({"drawings": [ARROW]}))
+
+    assert load_annotations(path).team_overrides == {}
+
+
+def test_only_teams_0_and_1_are_allowed() -> None:
+    with pytest.raises(ValidationError):
+        Annotations.model_validate({"team_overrides": {"4": 2}})
