@@ -60,3 +60,14 @@ export interface MomentClip {
     end_frame_index: number
     frames: ClipFrame[]
 }
+
+// Drawings the coach adds on a paused frame (coordinates in video pixels)
+export interface ArrowDrawing {
+    id: string
+    kind: "arrow"
+    frame_index: number // The frame the drawing belongs to
+    from: [number, number]
+    to: [number, number]
+}
+
+export type Drawing = ArrowDrawing // More kinds (lines, shapes) are added here later
