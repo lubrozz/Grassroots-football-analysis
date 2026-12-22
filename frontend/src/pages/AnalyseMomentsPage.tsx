@@ -5,10 +5,12 @@ import styles from "./AnalyseMomentsPage.module.css";
 
 interface AnalyseMomentsPageProps {
   onStart: (moments: MomentInput[]) => Promise<void>;
+  onBack: () => void;
 }
 
 export default function AnalyseMomentsPage({
   onStart,
+  onBack,
 }: AnalyseMomentsPageProps) {
   const [timestamp, setTimestamp] = useState("");
   const [title, setTitle] = useState("");
@@ -57,6 +59,12 @@ export default function AnalyseMomentsPage({
 
   return (
     <main>
+      <div className={styles.header}>
+        <button type="button" onClick={onBack}>
+          ← Start
+        </button>
+        <h1>Analyse moments</h1>
+      </div>
       <section className="panel">
         <h1>Insert moment timestamps</h1>
 

@@ -39,7 +39,7 @@
   touch-action: none; /* Dragging on a touch screen draws instead of scrolling */
 }
 
-.overlay[data-tool="arrow"] {
+.overlay:not([data-tool="select"]) {
   cursor: crosshair;
 }
 

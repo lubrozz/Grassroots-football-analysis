@@ -62,17 +62,35 @@ export interface MomentClip {
 }
 
 // Drawings the coach adds on a paused frame (coordinates in video pixels)
-export interface ArrowDrawing {
+export type ShapeKind = "arrow" | "line" | "area"
+
+/** A shape dragged from one point to another. For an area, the points are opposite corners. */
+export interface ShapeDrawing {
     id: string
-    kind: "arrow"
+    kind: ShapeKind
     frame_index: number // The frame the drawing belongs to
     from: [number, number]
     to: [number, number]
 }
 
-export type Drawing = ArrowDrawing // More kinds (lines, shapes) are added here later
+/**
+ * Lines between players: a line for two players, a filled shape for three or more.
+ * Stored by track ID instead of position, so it follows the players on every frame.
+ */
+export interface PlayerShapeDrawing {
+    id: string
+    kind: "players"
+    track_ids: number[] // In the order the coach clicked them
+}
+
+// "kind" tells TypeScript (and the backend) which of the two a drawing is
+export type Drawing = ShapeDrawing | PlayerShapeDrawing
 
 // Mirrors Annotations in backend/src/api/annotations.py
 export interface Annotations {
     drawings: Drawing[]
+    // Corrections of the automatic team assignment: track ID -> team, or null for
+    // someone who is not a player (e.g. a referee). JSON keys arrive as text,
+    // but JavaScript looks up obj[4] and obj["4"] the same way.
+    team_overrides: Record<number, number | null>
 }

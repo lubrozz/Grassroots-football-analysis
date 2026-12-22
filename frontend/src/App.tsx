@@ -36,7 +36,12 @@ export default function App() {
   const handleDone = useCallback(() => setView("moments"), []);
 
   if (view === "timestamps") {
-    return <AnalyseMomentsPage onStart={handleStart} />;
+    return (
+      <AnalyseMomentsPage
+        onStart={handleStart}
+        onBack={() => setView("start")}
+      />
+    );
   }
   if (view === "processing" && jobId !== null) {
     return (
@@ -56,6 +61,7 @@ export default function App() {
           setView("clip");
         }}
         onAnalyseMore={() => setView("timestamps")}
+        onBack={() => setView("start")}
       />
     );
   }
@@ -72,6 +78,7 @@ export default function App() {
     <StartPage
       onAnalyseTimestamps={() => setView("timestamps")}
       onWatchVideo={() => setView("watch")}
+      onViewMoments={() => setView("moments")}
     />
   );
 }

@@ -7,11 +7,13 @@ import styles from "./MomentListPage.module.css";
 interface MomentListPageProps {
   onSelect: (snapshot: MomentSnapshot) => void;
   onAnalyseMore: () => void;
+  onBack: () => void;
 }
 
 export default function MomentListPage({
   onSelect,
   onAnalyseMore,
+  onBack,
 }: MomentListPageProps) {
   const [moments, setMoments] = useState<MomentSnapshot[] | null>(null); // null = loading
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +29,9 @@ export default function MomentListPage({
   return (
     <main>
       <div className={styles.header}>
+        <button type="button" onClick={onBack}>
+          ← Start
+        </button>
         <h1>Analysed moments</h1>
         <button type="button" onClick={onAnalyseMore}>
           Analyse more moments

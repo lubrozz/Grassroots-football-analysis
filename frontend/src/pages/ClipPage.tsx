@@ -4,10 +4,11 @@ import { getClipData, momentClipUrl } from "../api";
 import DrawingTools, { type Tool } from "../components/DrawingTools";
 import VideoControls from "../components/VideoControls";
 import type {
-  Drawing,
+  ShapeDrawing,
   MomentClip,
   MomentSnapshot,
   PlayerSnapshot,
+  PlayerShapeDrawing,
 } from "../types";
 import {
   frameIndexAt,
@@ -23,9 +24,20 @@ import {
 } from "../utils/overlay";
 import { formatTimestamp } from "../utils/time";
 import styles from "./ClipPage.module.css";
-import { useDrawings } from "../hooks/useDrawings";
+import { useAnnotations } from "../hooks/useAnnotations";
+import { exportFileName, exportFrame } from "../utils/exportFrame";
+import { isShownOn } from "../utils/drawings";
+import PlayerPanel from "../components/PlayerPanel";
+import { automaticTeams, withTeamOverrides } from "../utils/players";
 
 const MIN_DRAWING_LENGTH = 10; // Video pixels
+const TOOL_HINTS: Record<Tool, string> = {
+  select: "Click a player to select them.",
+  arrow: "Drag on the frame to draw an arrow.",
+  line: "Drag on the frame to draw a line.",
+  area: "Drag on the frame to mark an area.",
+  players: "Click players in order. Click the first one again to finish.",
+};
 
 interface ClipPageProps {
   snapshot: MomentSnapshot;
@@ -51,12 +63,18 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
   const [tool, setTool] = useState<Tool>("select");
   const {
     drawings,
+    teamOverrides,
     updateDrawings,
+    setTeamOverride,
     loaded: drawingsLoaded,
     status: saveStatus,
     error: saveError,
-  } = useDrawings(frame_index);
-  const [draft, setDraft] = useState<Drawing | null>(null); // Being drawn right now
+  } = useAnnotations(frame_index);
+  const [draft, setDraft] = useState<ShapeDrawing | null>(null); // Being dragged right now
+  const [playerDraft, setPlayerDraft] = useState<PlayerShapeDrawing | null>(
+    null,
+  ); // Being clicked together
+  const [exportError, setExportError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -106,12 +124,19 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     return frameIndexAt(clip, video.currentTime);
   }, [clip]);
 
-  /** The players in the frame the video shows right now. */
+  // The team the backend assigned to each track, to show next to a correction
+  const teamsByTrack = useMemo(
+    () => (clip ? automaticTeams(clip) : new Map<number, number | null>()),
+    [clip],
+  );
+
+  /** The players in the frame the video shows right now, with team corrections. */
   const playersNow = useCallback((): PlayerSnapshot[] => {
     const frameIndex = frameIndexNow();
     if (frameIndex === null) return [];
-    return framesByIndex.get(frameIndex)?.players ?? [];
-  }, [frameIndexNow, framesByIndex]);
+    const players = framesByIndex.get(frameIndex)?.players ?? [];
+    return withTeamOverrides(players, teamOverrides);
+  }, [frameIndexNow, framesByIndex, teamOverrides]);
 
   // useCallback gives a new function only when its inputs change,
   // which lets the effect below redraw exactly then
@@ -119,12 +144,19 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
     const frameIndex = frameIndexNow();
-    const shown = drawings.filter(
-      (drawing) => drawing.frame_index === frameIndex,
-    );
+    const shown = drawings.filter((drawing) => isShownOn(drawing, frameIndex));
     if (draft) shown.push(draft);
+    if (playerDraft) shown.push(playerDraft);
     drawOverlay(ctx, playersNow(), layers, selectedIds, shown);
-  }, [frameIndexNow, playersNow, layers, selectedIds, drawings, draft]);
+  }, [
+    frameIndexNow,
+    playersNow,
+    layers,
+    selectedIds,
+    drawings,
+    draft,
+    playerDraft,
+  ]);
 
   // Redraw the paused frame when a layer, the selection or a drawing changes
   useEffect(() => {
@@ -204,10 +236,14 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
       video.pause(); // A click while playing pauses, like on most video sites
       return;
     }
-    if (tool !== "select") return; // Drawing tools use the pointer events below
 
     const [x, y] = videoPoint(event);
     const trackId = playerAt(playersNow(), x, y);
+    if (tool === "players") {
+      if (trackId !== null) addToPlayerShape(trackId);
+      return;
+    }
+    if (tool !== "select") return; // Shape tools use the pointer events below
     setSelectedIds((current) => {
       if (trackId === null) return new Set(); // Click on the pitch: clear
       const next = new Set(current);
@@ -219,15 +255,15 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
     const frameIndex = frameIndexNow();
-    if (tool !== "arrow" || !videoRef.current?.paused || frameIndex === null)
-      return;
+    if (tool === "select" || tool === "players") return; // Those work with clicks
+    if (!videoRef.current?.paused || frameIndex === null) return;
     if (!drawingsLoaded) return; // Saving now would replace drawings not loaded yet
     // Keep receiving moves even if the mouse leaves the canvas while dragging
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = videoPoint(event);
     setDraft({
       id: crypto.randomUUID(),
-      kind: "arrow",
+      kind: tool,
       frame_index: frameIndex,
       from: point,
       to: point,
@@ -244,23 +280,52 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
     if (!draft) return;
     const [fromX, fromY] = draft.from;
     const [toX, toY] = draft.to;
-    // A click without dragging would give an arrow too small to see
+    // A click without dragging would give a shape too small to see
     if (Math.hypot(toX - fromX, toY - fromY) >= MIN_DRAWING_LENGTH) {
       updateDrawings((current) => [...current, draft]);
     }
     setDraft(null);
   }
 
+  // Player shapes
+
+  function addToPlayerShape(trackId: number) {
+    if (!drawingsLoaded) return; // Saving now would replace drawings not loaded yet
+    const trackIds = playerDraft?.track_ids ?? [];
+    if (trackIds.length >= 2 && trackId === trackIds[0]) {
+      finishPlayerShape(); // Clicking the first player again closes the shape
+      return;
+    }
+    if (trackIds.includes(trackId)) return; // A player can only be one corner
+    setPlayerDraft({
+      id: playerDraft?.id ?? crypto.randomUUID(),
+      kind: "players",
+      track_ids: [...trackIds, trackId],
+    });
+  }
+
+  function finishPlayerShape() {
+    if (playerDraft && playerDraft.track_ids.length >= 2) {
+      updateDrawings((current) => [...current, playerDraft]);
+    }
+    setPlayerDraft(null);
+  }
+
+  function changeTool(next: Tool) {
+    finishPlayerShape(); // Keep a shape the coach was building instead of losing it
+    setTool(next);
+  }
+
   // Undo and clear only touch the frame that is shown
   const shownFrameIndex = clip ? frameIndexAt(clip, currentTime) : null;
-  const shownDrawingCount = drawings.filter(
-    (drawing) => drawing.frame_index === shownFrameIndex,
+  const shownDrawingCount = drawings.filter((drawing) =>
+    isShownOn(drawing, shownFrameIndex),
   ).length;
 
   function undoDrawing() {
     updateDrawings((current) => {
-      const last = current.findLastIndex(
-        (drawing) => drawing.frame_index === shownFrameIndex,
+      const last = current.findLastIndex((drawing) =>
+        isShownOn(drawing, shownFrameIndex),
       );
       return last === -1
         ? current
@@ -270,8 +335,29 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
   function clearFrameDrawings() {
     updateDrawings((current) =>
-      current.filter((drawing) => drawing.frame_index !== shownFrameIndex),
+      current.filter((drawing) => isShownOn(drawing, shownFrameIndex)),
     );
+  }
+
+  // The player panel is shown when exactly one player is selected
+  const selectedId = selectedIds.size === 1 ? [...selectedIds][0] : null;
+
+  // Export
+
+  async function handleExport() {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas || !clip) return;
+    setExportError(null);
+    try {
+      const fileName = exportFileName(
+        timestamp,
+        matchTime(clip, video.currentTime),
+      );
+      await exportFrame(video, canvas, fileName);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : String(error));
+    }
   }
 
   return (
@@ -332,12 +418,16 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
 
       <DrawingTools
         tool={tool}
-        onToolChange={setTool}
+        onToolChange={changeTool}
         drawingCount={shownDrawingCount}
         onUndo={undoDrawing}
         onClear={clearFrameDrawings}
         saveStatus={saveStatus}
         saveError={saveError}
+        playerShapeSize={
+          tool === "players" ? (playerDraft?.track_ids.length ?? 0) : null
+        }
+        onFinishPlayerShape={finishPlayerShape}
       />
 
       <div className={styles.toolbar}>
@@ -365,15 +455,32 @@ export default function ClipPage({ snapshot, onBack }: ClipPageProps) {
             </button>
           </span>
         )}
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={!paused || !clip}
+          title="Save the paused frame with the overlay as an image"
+        >
+          Export frame (PNG)
+        </button>
         <span className={styles.hint}>
-          {!paused
-            ? "Pause to see the overlay."
-            : tool === "select"
-              ? "Click a player to select them."
-              : "Drag on the frame to draw an arrow."}
+          {!paused ? "Pause to see the overlay." : TOOL_HINTS[tool]}
         </span>
       </div>
-
+      {selectedId !== null && (
+        <PlayerPanel
+          trackId={selectedId}
+          automaticTeam={teamsByTrack.get(selectedId)}
+          override={teamOverrides[selectedId]}
+          onSetTeam={(team) => setTeamOverride(selectedId, team)}
+          onReset={() => setTeamOverride(selectedId, undefined)}
+        />
+      )}
+      {exportError && (
+        <p className={styles.error}>
+          Could not export the frame: {exportError}
+        </p>
+      )}
       {!clip && !clipError && <p className={styles.status}>Loading players…</p>}
       {clipError && (
         <p className={styles.error}>
