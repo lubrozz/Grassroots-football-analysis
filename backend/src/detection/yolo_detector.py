@@ -8,8 +8,14 @@ from ultralytics.engine.results import Results
 
 
 class YoloDetector:
-    def __init__(self):
+    def __init__(self, device: str | None = None):
+        """
+        Args:
+            device (str | None, optional): Where the model runs: "cpu", "cuda" (the
+            first GPU) or None to let Ultralytics use a GPU if there is one.
+        """
         self._model = YOLO(settings.YOLO_MODEL)
+        self._device = device
         self._person_confidence_threshold = settings.PERSON_CONFIDENCE_THRESHOLD
         self._ball_confidence_threshold = settings.BALL_CONFIDENCE_THRESHOLD
 
@@ -25,6 +31,7 @@ class YoloDetector:
                 ),
                 max_det=settings.YOLO_MAX_DETECTIONS,
                 imgsz=settings.YOLO_IMAGE_SIZE,
+                device=self._device,
             )
         )  # Run detection on the frame
 
