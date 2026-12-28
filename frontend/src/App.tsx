@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { startAnalysis } from "./api";
 import ClipPage from "./pages/ClipPage";
 import SquadPage from "./pages/SquadPage";
+import WatchVideoPage from "./pages/WatchVideoPage";
 
 type View =
   | "start"
@@ -76,7 +77,9 @@ export default function App() {
     return <SquadPage onBack={() => setView("start")} />;
   }
   if (view === "watch") {
-    return <Placeholder title="Watch video" onBack={() => setView("start")} />;
+    return (
+      <WatchVideoPage onStart={handleStart} onBack={() => setView("start")} />
+    );
   }
 
   return (
