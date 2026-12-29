@@ -91,19 +91,3 @@ export default function App() {
     />
   );
 }
-
-// temp until real pages are implemented
-function Placeholder({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <main className="placeholder">
-      <h1>{title}</h1>
-      <p>
-        {" "}
-        This page is not yet implemented. Please go back to the start page.
-      </p>
-      <button type="button" onClick={onBack}>
-        Back
-      </button>
-    </main>
-  );
-}
