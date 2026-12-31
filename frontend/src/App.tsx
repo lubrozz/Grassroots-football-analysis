@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { startAnalysis } from "./api";
 import ClipPage from "./pages/ClipPage";
 import SquadPage from "./pages/SquadPage";
+import WatchVideoPage from "./pages/WatchVideoPage";
 
 type View =
   | "start"
@@ -76,7 +77,9 @@ export default function App() {
     return <SquadPage onBack={() => setView("start")} />;
   }
   if (view === "watch") {
-    return <Placeholder title="Watch video" onBack={() => setView("start")} />;
+    return (
+      <WatchVideoPage onStart={handleStart} onBack={() => setView("start")} />
+    );
   }
 
   return (
@@ -86,21 +89,5 @@ export default function App() {
       onViewMoments={() => setView("moments")}
       onEditSquad={() => setView("squad")}
     />
-  );
-}
-
-// temp until real pages are implemented
-function Placeholder({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <main className="placeholder">
-      <h1>{title}</h1>
-      <p>
-        {" "}
-        This page is not yet implemented. Please go back to the start page.
-      </p>
-      <button type="button" onClick={onBack}>
-        Back
-      </button>
-    </main>
   );
 }

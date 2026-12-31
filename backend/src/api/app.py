@@ -98,6 +98,16 @@ def _to_status(job: AnalysisJob) -> AnalysisStatus:
     )
 
 
+@app.get("/api/video")
+def get_video() -> FileResponse:
+    """The whole match video, for watching it and marking moments."""
+    if not settings.INPUT_VIDEO.exists():
+        raise HTTPException(
+            status_code=404, detail=f"No video found at {settings.INPUT_VIDEO.name}"
+        )
+    return FileResponse(settings.INPUT_VIDEO, media_type="video/mp4")
+
+
 @app.get("/api/moments")
 def list_moments() -> list[dict]:
     """The snapshot (thumbnail data) of every analysed moment, ordered by time."""

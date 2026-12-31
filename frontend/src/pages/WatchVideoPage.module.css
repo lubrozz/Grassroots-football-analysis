@@ -1,0 +1,90 @@
+.page {
+  max-width: 1400px; /* Wide like the clip page; the class beats the global main rule */
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 2fr 1fr; /* Video on the left, list on the right */
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr; /* List under the video on narrow screens */
+  }
+}
+
+.video {
+  display: block;
+  width: 100%;
+  background: black;
+}
+
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.hint {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.side h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.empty {
+  color: #666;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.list input {
+  flex-grow: 1; /* The title takes the remaining space */
+  min-width: 0; /* Lets the input shrink in a narrow column */
+}
+
+.time {
+  font-variant-numeric: tabular-nums; /* Digits line up in the list */
+  min-width: 4.5rem;
+}
+
+.startButton {
+  display: block;
+  margin-left: auto; /* Right-aligned */
+  padding: 0.5rem 1.5rem;
+}
+
+.error {
+  color: crimson;
+  font-size: 0.9rem;
+}

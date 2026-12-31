@@ -104,3 +104,6 @@ export async function saveSquad(squad: Squad): Promise<void> {
         throw new Error(await errorMessage(response));
     }
 }
+
+/** URL of the whole match video, for use in <video src>. */
+export const MATCH_VIDEO_URL = "/api/video";
