@@ -37,3 +37,5 @@ supervision>=0.28, <0.31
 imageio-ffmpeg
 fastapi
 uvicorn[standard]
+scikit-learn
+pytest
