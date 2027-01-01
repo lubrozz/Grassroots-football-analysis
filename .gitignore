@@ -28,7 +28,9 @@ Thumbs.db
 
 # Data files
 backend/data/input/*
+!backend/data/input/.gitkeep
 backend/data/output/*
+!backend/data/output/.gitkeep
 
 # Docs
 docs/*
